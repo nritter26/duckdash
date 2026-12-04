@@ -1,0 +1,102 @@
+{{define "dash"}}
+<div class="meta-line">
+  <span class="live-meta">UPDATED {{.Updated.Format "15:04:05"}}</span>
+  <span class="sep">//</span>
+  <span>LAST 6H</span>
+  {{if .Err}}<span class="dash-err">{{.Err}}</span>{{end}}
+</div>
+{{range .Sections}}
+<details class="sec" data-sec="{{.Section.ID}}"{{if .Open}} open{{end}}>
+  <summary>
+    <span class="sec-title">{{.Section.Title}}</span>
+    <span class="sec-count">{{len .Panels}}</span>
+  </summary>
+  <div class="panels">
+    {{range .Panels}}{{template "panel" .}}{{end}}
+  </div>
+</details>
+{{end}}
+{{end}}
+
+{{define "panel"}}
+<section class="panel kind-{{.Panel.Kind}}" id="{{.Panel.ID}}"{{if .Panel.Desc}} title="{{.Panel.Desc}}"{{end}}>
+  <div class="p-head">
+    <h2>{{.Panel.Title}}</h2>
+    <span class="p-tag">{{panelTag .Panel.Kind}}</span>
+  </div>
+  {{if .Err}}<div class="p-err" title="{{.Err}}">DATA ERROR</div>{{end}}
+  {{if eq .Panel.Kind "stat"}}{{template "stat" .}}
+  {{else if eq .Panel.Kind "bargauge"}}{{template "bars" .}}
+  {{else if eq .Panel.Kind "gauge"}}{{template "gauges" .}}
+  {{else if eq .Panel.Kind "timeseries"}}{{template "timeseries" .}}
+  {{else if eq .Panel.Kind "table"}}{{template "table" .}}
+  {{else}}<div class="empty">UNSUPPORTED</div>{{end}}
+</section>
+{{end}}
+
+{{define "stat"}}
+{{if .Series}}
+<div class="stat-grid{{if eq (len .Series) 1}} stat-single{{end}}">
+  {{range .Series}}
+  <div class="stat{{if eq $.Panel.TextMode "name"}} stat-text{{end}}" style="border-left-color:{{.Color}}">
+    <div class="stat-value" style="color:{{.Color}}">{{$.DisplayValue .}}</div>
+    {{if .Name}}<div class="stat-name">{{.Name}}</div>{{end}}
+  </div>
+  {{end}}
+</div>
+{{else}}<div class="empty">{{.EmptyText}}</div>{{end}}
+{{end}}
+
+{{define "bars"}}
+{{if .Series}}
+<div class="bars">
+  {{range .Series}}
+  <div class="bar-row">
+    <div class="bar-top">
+      <span class="bar-name" title="{{.Name}}">{{.Name}}</span>
+      <span class="bar-val">{{$.DisplayValue .}}</span>
+    </div>
+    <div class="bar-track"><div class="bar-fill" style="width:{{$.BarWidth .}}%;background:{{.Color}}"></div></div>
+  </div>
+  {{end}}
+</div>
+{{else}}<div class="empty">{{.EmptyText}}</div>{{end}}
+{{end}}
+
+{{define "gauges"}}
+{{if .Series}}
+<div class="gauge-grid{{if eq (len .Series) 1}} gauge-single{{end}}">
+  {{range .Series}}
+  <div class="gauge">
+    <div class="gauge-value" style="color:{{.Color}}">{{$.DisplayValue .}}</div>
+    <div class="gauge-track"><div class="gauge-fill" style="width:{{$.GaugeWidth .}}%;background:{{.Color}}"></div></div>
+    {{if .Name}}<div class="gauge-name">{{.Name}}</div>{{end}}
+  </div>
+  {{end}}
+</div>
+{{else}}<div class="empty">{{.EmptyText}}</div>{{end}}
+{{end}}
+
+{{define "timeseries"}}
+{{if .Series}}
+<div class="chart-wrap">{{.Chart}}</div>
+<div class="legend">
+  {{range .Series}}
+  <span class="leg"><i class="leg-dot" style="background:{{.Color}}"></i><span class="leg-name">{{.Name}}</span><b>{{$.LastValue .}}</b></span>
+  {{end}}
+</div>
+{{else}}<div class="empty">{{.EmptyText}}</div>{{end}}
+{{end}}
+
+{{define "table"}}
+{{if .Series}}
+<div class="table-wrap">
+  <table>
+    <thead><tr>{{range .TableHeaders}}<th>{{.}}</th>{{end}}</tr></thead>
+    <tbody>
+      {{range .TableRows}}<tr>{{range .Cells}}<td>{{.}}</td>{{end}}</tr>{{end}}
+    </tbody>
+  </table>
+</div>
+{{else}}<div class="empty">{{.EmptyText}}</div>{{end}}
+{{end}}

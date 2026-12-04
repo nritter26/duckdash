@@ -1,0 +1,99 @@
+{{define "page"}}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="theme-color" content="#0B0320">
+  <meta name="format-detection" content="telephone=no">
+  <title>Mallard · Cluster Overview</title>
+  <link rel="icon" type="image/png" href="/static/favicon-32.png">
+  <link rel="apple-touch-icon" href="/static/mallard-180.png">
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/htmx.min.js" defer></script>
+  <script src="/static/app.js" defer></script>
+  <noscript><meta http-equiv="refresh" content="5"></noscript>
+</head>
+<body>
+  <div class="scanlines" aria-hidden="true"></div>
+
+  <header class="hud">
+    <img class="logo" src="/static/mallard-128.png" width="54" height="54" alt="Mallard">
+    <div class="titles">
+      <h1>MALLARD</h1>
+      <div class="sub">CLUSTER OVERVIEW</div>
+    </div>
+    <div class="hud-right">
+      <div class="link-state"><span id="link-dot" class="link-dot"></span><span id="link-status">LINKING</span></div>
+      <div class="hud-btns">
+        <button type="button" id="refresh-btn" class="hud-btn">SYNC</button>
+        <button type="button" id="expand-all" class="hud-btn">ALL</button>
+      </div>
+    </div>
+  </header>
+
+  <form class="filters" method="get" action="/" id="filters" hx-get="/fragment" hx-target="#dash" hx-swap="innerHTML">
+    <label class="filter"><span>NODE</span>
+      <select name="node">
+        <option value="">ALL NODES</option>
+        {{range .NodeOptions}}<option value="{{.}}"{{if eq . $.Filters.Node}} selected{{end}}>{{.}}</option>{{end}}
+      </select>
+    </label>
+    <label class="filter"><span>NS</span>
+      <select name="namespace">
+        <option value="">ALL NS</option>
+        {{range .NamespaceOptions}}<option value="{{.}}"{{if eq . $.Filters.Namespace}} selected{{end}}>{{.}}</option>{{end}}
+      </select>
+    </label>
+    <noscript><button type="submit" class="go">APPLY</button></noscript>
+  </form>
+
+  <section class="alert-feed" id="alert-feed" aria-labelledby="alert-heading">
+    <div class="feed-head">
+      <div class="feed-heading">
+        <div class="kicker">NTFY <span class="kicker-sep">//</span> SSE</div>
+        <h2 id="alert-heading">ALERT FEED <span id="alert-count" class="alert-count">{{len .Notifications}}</span></h2>
+      </div>
+      <div class="feed-tools">
+        <span id="alert-status" class="alert-status connecting">CONNECTING</span>
+        <button type="button" id="audio-unlock" class="audio-unlock">ENABLE AUDIO</button>
+        <span id="audio-state" class="audio-state">LOCKED</span>
+      </div>
+    </div>
+    <audio id="alert-audio" class="alert-audio" preload="auto"></audio>
+    <ul id="alerts" class="alerts" data-events="/events">
+      {{if .Notifications}}
+        {{range .Notifications}}
+        <li class="{{.AlertClass}}" data-id="{{.ID}}" data-audio="{{.AudioURL}}">
+          <div class="alert-top">
+            <span class="alert-cat">{{.CategoryLabel}}</span>
+            <span class="alert-prio">P{{.Priority}}</span>
+            <span class="alert-time">{{.TimeLabel}}</span>
+          </div>
+          <div class="alert-title">{{.Title}}</div>
+          {{if .Message}}<div class="alert-msg">{{.Message}}</div>{{end}}
+          <div class="alert-actions">
+            <span class="alert-audio-state">{{if .AudioURL}}AUDIO READY{{else}}NO AUDIO{{end}}</span>
+            <button type="button" class="alert-play" data-audio-url="{{.AudioURL}}"{{if not .AudioURL}} hidden{{end}}>PLAY</button>
+          </div>
+        </li>
+        {{end}}
+      {{else}}
+        <li class="alert-empty">NO ALERTS · LISTENING FOR NTFY</li>
+      {{end}}
+    </ul>
+  </section>
+
+  <main id="dash" data-poll="/fragment" data-refresh="{{.RefreshMS}}">{{template "dash" .}}</main>
+
+  <footer class="foot">
+    <span>PINCH TO ZOOM</span>
+    <span>·</span>
+    <span>{{.RefreshSecs}}S REFRESH</span>
+    <span>·</span>
+    <span>GO + HTMX + SSE</span>
+  </footer>
+</body>
+</html>
+{{end}}

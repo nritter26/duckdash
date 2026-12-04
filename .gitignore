@@ -1,0 +1,14 @@
+# Local Piper runtime and voice models (large; install separately)
+tools/piper/
+
+# Built binary
+duck-dash
+/duck-dash
+
+# Test/build artifacts
+*.test
+*.out
+
+# OS/editor noise
+.DS_Store
+*.swp
