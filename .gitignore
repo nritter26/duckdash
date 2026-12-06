@@ -10,7 +10,6 @@ duck-dash
 *.out
 
 # Local configuration (secrets); .env.example documents every key
-.env
 !.env.example
 
 # OS/editor noise

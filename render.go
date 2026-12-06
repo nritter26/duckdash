@@ -316,11 +316,11 @@ func (pd PanelData) Chart() template.HTML {
 
 	for _, frac := range []float64{0.25, 0.5, 0.75} {
 		y := height * frac
-		fmt.Fprintf(&b, `<line x1="0" y1="%.1f" x2="%.0f" y2="%.1f" stroke="rgba(46,130,170,0.16)" stroke-width="1"/>`, y, width, y)
+		fmt.Fprintf(&b, `<line x1="0" y1="%.1f" x2="%.0f" y2="%.1f" stroke="rgba(61,220,255,0.14)" stroke-width="1"/>`, y, width, y)
 	}
 	for _, frac := range []float64{0.25, 0.5, 0.75} {
 		x := width * frac
-		fmt.Fprintf(&b, `<line x1="%.1f" y1="0" x2="%.1f" y2="%.0f" stroke="rgba(230,3,115,0.10)" stroke-width="1"/>`, x, x, height)
+		fmt.Fprintf(&b, `<line x1="%.1f" y1="0" x2="%.1f" y2="%.0f" stroke="rgba(157,77,255,0.12)" stroke-width="1"/>`, x, x, height)
 	}
 	for _, st := range p.Thresholds {
 		if st.Value == nil || *st.Value <= yMin || *st.Value >= yMax {

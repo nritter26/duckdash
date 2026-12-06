@@ -30,6 +30,17 @@ type Override struct {
 	DisplayName string `json:"displayName"`
 }
 
+type MergeColumn struct {
+	Name     string    `json:"name"`
+	Unit     string    `json:"unit"`
+	Mappings []Mapping `json:"mappings"`
+}
+
+type MergeSpec struct {
+	On      []string      `json:"on"`
+	Columns []MergeColumn `json:"columns"`
+}
+
 type Panel struct {
 	ID         string              `json:"id"`
 	Title      string              `json:"title"`
@@ -46,12 +57,15 @@ type Panel struct {
 	Mappings   []Mapping           `json:"mappings"`
 	Overrides  map[string]Override `json:"overrides"`
 	TextMode   string              `json:"textMode"`
+	FillMode   string              `json:"fillMode"`
 	NoValue    string              `json:"noValue"`
 	Stacking   string              `json:"stacking"`
 	Columns    []string            `json:"columns"`
 	Renames    map[string]string   `json:"renames"`
 	Excludes   []string            `json:"excludes"`
 	Empty      string              `json:"empty"`
+	Span       int                 `json:"span"`
+	Merge      *MergeSpec          `json:"merge,omitempty"`
 }
 
 type Section struct {

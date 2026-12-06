@@ -2,17 +2,17 @@
  "sections": [
   {
    "id": "s1",
-   "title": "01 \u00b7 CLUSTER OVERVIEW",
+   "title": "01 · FLEET · ALL WORKERS",
    "panels": [
     {
-     "id": "panel-2",
-     "title": "Node Status",
-     "desc": "One tile per node: READY or NOT READY. No hard-coded node count, so it stays correct as the cluster grows.",
+     "id": "panel-1",
+     "title": "Workers Online",
+     "desc": "Online workers: k3s nodes Ready + MPC i7 (Vector + Docker exporters up) + Android edge device.",
      "kind": "stat",
      "queries": [
       {
-       "expr": "kube_node_status_condition{condition=\"Ready\",status=\"true\",node!=\"\"}",
-       "legend": "{{node}}"
+       "expr": "sum(sum by (worker, type) (label_replace(label_replace(kube_node_status_condition{condition=\"Ready\",status=\"true\",node!=\"\"}, \"worker\", \"$1\", \"node\", \"(.+)\"), \"type\", \"k3s node\", \"\", \"\")) or sum by (worker, type) (label_replace(label_replace((min(up{job=~\"mpc-i7-vector|mpc-i7-docker\"}) or vector(0)), \"worker\", \"mpc-i7-g10\", \"\", \"\"), \"type\", \"docker · cpu-only\", \"\", \"\")) or sum by (worker, type) (label_replace(label_replace((max(mallard_android_up{node=\"mallard-android-01\"}) or vector(0)), \"worker\", \"android-01\", \"\", \"\"), \"type\", \"android · edge\", \"\", \"\")))",
+       "legend": "online"
       }
      ],
      "unit": "none",
@@ -22,11 +22,319 @@
      "thresholds": [
       {
        "value": 0,
-       "color": "#E61E8C"
+       "color": "#f018c0"
+      }
+     ],
+     "colorMode": "fixed",
+     "fixedColor": "#f018c0",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "auto",
+     "fillMode": "value",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 3
+    },
+    {
+     "id": "panel-2",
+     "title": "Workers Offline",
+     "desc": "Workers that are down or not reporting. Should always be 0.",
+     "kind": "stat",
+     "queries": [
+      {
+       "expr": "count((sum by (worker, type) (label_replace(label_replace(kube_node_status_condition{condition=\"Ready\",status=\"true\",node!=\"\"}, \"worker\", \"$1\", \"node\", \"(.+)\"), \"type\", \"k3s node\", \"\", \"\")) or sum by (worker, type) (label_replace(label_replace((min(up{job=~\"mpc-i7-vector|mpc-i7-docker\"}) or vector(0)), \"worker\", \"mpc-i7-g10\", \"\", \"\"), \"type\", \"docker · cpu-only\", \"\", \"\")) or sum by (worker, type) (label_replace(label_replace((max(mallard_android_up{node=\"mallard-android-01\"}) or vector(0)), \"worker\", \"android-01\", \"\", \"\"), \"type\", \"android · edge\", \"\", \"\"))) == 0) or vector(0)",
+       "legend": "offline"
+      }
+     ],
+     "unit": "none",
+     "min": null,
+     "max": null,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#3ddcff"
       },
       {
        "value": 1,
-       "color": "#1EA8FF"
+       "color": "#ff2e63"
+      }
+     ],
+     "colorMode": "thresholds",
+     "fixedColor": "",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "auto",
+     "fillMode": "value",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 3
+    },
+    {
+     "id": "panel-3",
+     "title": "GPUs Free",
+     "desc": "Allocatable GPUs minus GPUs requested by pods, summed over the selected nodes.",
+     "kind": "stat",
+     "queries": [
+      {
+       "expr": "sum(kube_node_status_allocatable{resource=\"nvidia_com_gpu\",node=~\"$node\",node!=\"\"} - on (node) (sum by (node) (kube_pod_container_resource_requests{resource=\"nvidia_com_gpu\",node=~\"$node\",node!=\"\"}) or on (node) (kube_node_status_allocatable{resource=\"nvidia_com_gpu\",node=~\"$node\",node!=\"\"} * 0))) or vector(0)",
+       "legend": "free"
+      }
+     ],
+     "unit": "none",
+     "min": null,
+     "max": null,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#9d4dff"
+      },
+      {
+       "value": 1,
+       "color": "#3ddcff"
+      }
+     ],
+     "colorMode": "thresholds",
+     "fixedColor": "",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "auto",
+     "fillMode": "value",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 3
+    },
+    {
+     "id": "panel-4",
+     "title": "Pods Running",
+     "desc": "Running pods in the selected namespaces.",
+     "kind": "stat",
+     "queries": [
+      {
+       "expr": "sum(kube_pod_status_phase{phase=\"Running\",namespace=~\"$namespace\"}) or vector(0)",
+       "legend": "running"
+      }
+     ],
+     "unit": "none",
+     "min": null,
+     "max": null,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#4d7cff"
+      }
+     ],
+     "colorMode": "fixed",
+     "fixedColor": "#4d7cff",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "auto",
+     "fillMode": "value",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 3
+    },
+    {
+     "id": "panel-5",
+     "title": "Pods Pending",
+     "desc": "Pods waiting to be scheduled or started.",
+     "kind": "stat",
+     "queries": [
+      {
+       "expr": "sum(kube_pod_status_phase{phase=\"Pending\",namespace=~\"$namespace\"}) or vector(0)",
+       "legend": "pending"
+      }
+     ],
+     "unit": "none",
+     "min": null,
+     "max": null,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#3ddcff"
+      },
+      {
+       "value": 1,
+       "color": "#ffb454"
+      }
+     ],
+     "colorMode": "thresholds",
+     "fixedColor": "",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "auto",
+     "fillMode": "value",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 3
+    },
+    {
+     "id": "panel-6",
+     "title": "Pods Failed",
+     "desc": "Pods in Failed phase.",
+     "kind": "stat",
+     "queries": [
+      {
+       "expr": "sum(kube_pod_status_phase{phase=\"Failed\",namespace=~\"$namespace\"}) or vector(0)",
+       "legend": "failed"
+      }
+     ],
+     "unit": "none",
+     "min": null,
+     "max": null,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#3ddcff"
+      },
+      {
+       "value": 1,
+       "color": "#ff2e63"
+      }
+     ],
+     "colorMode": "thresholds",
+     "fixedColor": "",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "auto",
+     "fillMode": "value",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 3
+    },
+    {
+     "id": "panel-7",
+     "title": "Restarts · 1h",
+     "desc": "Container restarts in the last hour.",
+     "kind": "stat",
+     "queries": [
+      {
+       "expr": "sum(increase(kube_pod_container_status_restarts_total{namespace=~\"$namespace\"}[1h])) or vector(0)",
+       "legend": "restarts"
+      }
+     ],
+     "unit": "none",
+     "min": null,
+     "max": null,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#3ddcff"
+      },
+      {
+       "value": 1,
+       "color": "#ffb454"
+      },
+      {
+       "value": 5,
+       "color": "#ff2e63"
+      }
+     ],
+     "colorMode": "thresholds",
+     "fixedColor": "",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "auto",
+     "fillMode": "value",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 3
+    },
+    {
+     "id": "panel-8",
+     "title": "Unschedulable",
+     "desc": "Nodes cordoned / marked unschedulable.",
+     "kind": "stat",
+     "queries": [
+      {
+       "expr": "sum(kube_node_spec_unschedulable) or vector(0)",
+       "legend": "cordoned"
+      }
+     ],
+     "unit": "none",
+     "min": null,
+     "max": null,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#3ddcff"
+      },
+      {
+       "value": 1,
+       "color": "#ff2e63"
+      }
+     ],
+     "colorMode": "thresholds",
+     "fixedColor": "",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "auto",
+     "fillMode": "value",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 3
+    },
+    {
+     "id": "panel-9",
+     "title": "Worker Status",
+     "desc": "One tile per worker. k3s nodes, the CPU-only MPC i7 and the Android edge device.",
+     "kind": "stat",
+     "queries": [
+      {
+       "expr": "sum by (worker, type) (label_replace(label_replace(kube_node_status_condition{condition=\"Ready\",status=\"true\",node!=\"\"}, \"worker\", \"$1\", \"node\", \"(.+)\"), \"type\", \"k3s node\", \"\", \"\")) or sum by (worker, type) (label_replace(label_replace((min(up{job=~\"mpc-i7-vector|mpc-i7-docker\"}) or vector(0)), \"worker\", \"mpc-i7-g10\", \"\", \"\"), \"type\", \"docker · cpu-only\", \"\", \"\")) or sum by (worker, type) (label_replace(label_replace((max(mallard_android_up{node=\"mallard-android-01\"}) or vector(0)), \"worker\", \"android-01\", \"\", \"\"), \"type\", \"android · edge\", \"\", \"\"))",
+       "legend": "{{worker}}"
+      }
+     ],
+     "unit": "none",
+     "min": null,
+     "max": null,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#ff2e63"
+      },
+      {
+       "value": 1,
+       "color": "#3ddcff"
       }
      ],
      "colorMode": "thresholds",
@@ -34,356 +342,228 @@
      "mappings": [
       {
        "value": "0",
-       "text": "NOT READY",
-       "color": "#E61E8C"
+       "text": "OFFLINE",
+       "color": "#ff2e63"
       },
       {
        "value": "1",
-       "text": "READY",
-       "color": "#1EA8FF"
+       "text": "ONLINE",
+       "color": "#3ddcff"
       }
      ],
      "overrides": {},
      "textMode": "value_and_name",
+     "fillMode": "background",
      "noValue": "",
      "stacking": "none",
      "columns": [],
      "renames": {},
      "excludes": [],
-     "empty": "NO DATA"
+     "empty": "NO DATA",
+     "span": 10
     },
     {
-     "id": "panel-3",
-     "title": "Pods Running",
-     "desc": "",
-     "kind": "stat",
-     "queries": [
-      {
-       "expr": "sum(kube_pod_status_phase{phase=\"Running\"})",
-       "legend": ""
-      }
-     ],
-     "unit": "none",
-     "min": null,
-     "max": null,
-     "softMax": null,
-     "thresholds": [
-      {
-       "value": 0,
-       "color": "#1EA8FF"
-      }
-     ],
-     "colorMode": "fixed",
-     "fixedColor": "#1EA8FF",
-     "mappings": [],
-     "overrides": {},
-     "textMode": "auto",
-     "noValue": "",
-     "stacking": "none",
-     "columns": [],
-     "renames": {},
-     "excludes": [],
-     "empty": "NO DATA"
-    },
-    {
-     "id": "panel-4",
-     "title": "Pods Pending",
-     "desc": "",
-     "kind": "stat",
-     "queries": [
-      {
-       "expr": "sum(kube_pod_status_phase{phase=\"Pending\"})",
-       "legend": ""
-      }
-     ],
-     "unit": "none",
-     "min": null,
-     "max": null,
-     "softMax": null,
-     "thresholds": [
-      {
-       "value": 0,
-       "color": "#1EA8FF"
-      },
-      {
-       "value": 1,
-       "color": "#E61E8C"
-      }
-     ],
-     "colorMode": "thresholds",
-     "fixedColor": "",
-     "mappings": [],
-     "overrides": {},
-     "textMode": "auto",
-     "noValue": "",
-     "stacking": "none",
-     "columns": [],
-     "renames": {},
-     "excludes": [],
-     "empty": "NO DATA"
-    },
-    {
-     "id": "panel-5",
-     "title": "Pods Failed",
-     "desc": "",
-     "kind": "stat",
-     "queries": [
-      {
-       "expr": "sum(kube_pod_status_phase{phase=\"Failed\"})",
-       "legend": ""
-      }
-     ],
-     "unit": "none",
-     "min": null,
-     "max": null,
-     "softMax": null,
-     "thresholds": [
-      {
-       "value": 0,
-       "color": "#1EA8FF"
-      },
-      {
-       "value": 1,
-       "color": "#E61E8C"
-      }
-     ],
-     "colorMode": "thresholds",
-     "fixedColor": "",
-     "mappings": [],
-     "overrides": {},
-     "textMode": "auto",
-     "noValue": "",
-     "stacking": "none",
-     "columns": [],
-     "renames": {},
-     "excludes": [],
-     "empty": "NO DATA"
-    },
-    {
-     "id": "panel-6",
-     "title": "Restarts \u00b7 1h",
-     "desc": "",
-     "kind": "stat",
-     "queries": [
-      {
-       "expr": "sum(increase(kube_pod_container_status_restarts_total[1h]))",
-       "legend": ""
-      }
-     ],
-     "unit": "short",
-     "min": null,
-     "max": null,
-     "softMax": null,
-     "thresholds": [
-      {
-       "value": 0,
-       "color": "#1EA8FF"
-      },
-      {
-       "value": 1,
-       "color": "#FF4BB4"
-      },
-      {
-       "value": 5,
-       "color": "#E61E8C"
-      }
-     ],
-     "colorMode": "thresholds",
-     "fixedColor": "",
-     "mappings": [],
-     "overrides": {},
-     "textMode": "auto",
-     "noValue": "",
-     "stacking": "none",
-     "columns": [],
-     "renames": {},
-     "excludes": [],
-     "empty": "NO DATA"
-    },
-    {
-     "id": "panel-7",
-     "title": "Unschedulable",
-     "desc": "Cordoned nodes.",
-     "kind": "stat",
-     "queries": [
-      {
-       "expr": "sum(kube_node_spec_unschedulable)",
-       "legend": ""
-      }
-     ],
-     "unit": "none",
-     "min": null,
-     "max": null,
-     "softMax": null,
-     "thresholds": [
-      {
-       "value": 0,
-       "color": "#1EA8FF"
-      },
-      {
-       "value": 1,
-       "color": "#E61E8C"
-      }
-     ],
-     "colorMode": "thresholds",
-     "fixedColor": "",
-     "mappings": [],
-     "overrides": {},
-     "textMode": "auto",
-     "noValue": "",
-     "stacking": "none",
-     "columns": [],
-     "renames": {},
-     "excludes": [],
-     "empty": "NO DATA"
-    },
-    {
-     "id": "panel-8",
-     "title": "Active Node Pressure",
-     "desc": "Only active MemoryPressure, DiskPressure and PIDPressure conditions. Empty is good.",
-     "kind": "table",
-     "queries": [
-      {
-       "expr": "kube_node_status_condition{condition=~\"MemoryPressure|DiskPressure|PIDPressure\",status=\"true\",node!=\"\"} == 1",
-       "legend": ""
-      }
-     ],
-     "unit": "short",
-     "min": null,
-     "max": null,
-     "softMax": null,
-     "thresholds": [
-      {
-       "value": 0,
-       "color": "#1EA8FF"
-      }
-     ],
-     "colorMode": "fixed",
-     "fixedColor": "#7B1FA2",
-     "mappings": [],
-     "overrides": {},
-     "textMode": "",
-     "noValue": "",
-     "stacking": "none",
-     "columns": [
-      "node",
-      "condition"
-     ],
-     "renames": {
-      "condition": "Condition",
-      "node": "Node"
-     },
-     "excludes": [
-      "Time",
-      "Value",
-      "__name__",
-      "cluster",
-      "instance",
-      "job",
-      "status"
-     ],
-     "empty": "NO PRESSURE"
-    },
-    {
-     "id": "panel-9",
-     "title": "Deployments Not Fully Available",
-     "desc": "Deployments with fewer available replicas than desired. Empty is good.",
-     "kind": "table",
-     "queries": [
-      {
-       "expr": "kube_deployment_spec_replicas{namespace=~\"$namespace\",namespace!=\"\"} - kube_deployment_status_replicas_available{namespace=~\"$namespace\",namespace!=\"\"} > 0",
-       "legend": ""
-      }
-     ],
-     "unit": "short",
-     "min": null,
-     "max": null,
-     "softMax": null,
-     "thresholds": [
-      {
-       "value": 0,
-       "color": "#1EA8FF"
-      }
-     ],
-     "colorMode": "fixed",
-     "fixedColor": "#7B1FA2",
-     "mappings": [],
-     "overrides": {},
-     "textMode": "",
-     "noValue": "",
-     "stacking": "none",
-     "columns": [
-      "namespace",
-      "deployment",
-      "Value"
-     ],
-     "renames": {
-      "Value": "Missing replicas",
-      "deployment": "Deployment",
-      "namespace": "Namespace"
-     },
-     "excludes": [
-      "Time",
-      "__name__",
-      "cluster",
-      "instance",
-      "job"
-     ],
-     "empty": "ALL DEPLOYMENTS AVAILABLE"
-    }
-   ]
-  },
-  {
-   "id": "s2",
-   "title": "02 \u00b7 NODE RESOURCES",
-   "panels": [
-    {
-     "id": "panel-11",
-     "title": "Pods per Node",
-     "desc": "Pod count per node (axis max is the default 110 pod limit).",
+     "id": "panel-10",
+     "title": "CPU · Now",
+     "desc": "Current CPU load per worker (k3s: % of allocatable, MPC: host utilisation).",
      "kind": "bargauge",
      "queries": [
       {
-       "expr": "sum by (node) (kube_pod_info{node=~\"$node\",node!=\"\"})",
-       "legend": "{{node}}"
+       "expr": "sum by (worker, type) (label_replace(label_replace(100 * sum by (node) (rate(container_cpu_usage_seconds_total{container!=\"\",node!=\"\"}[5m])) / sum by (node) (kube_node_status_allocatable{resource=\"cpu\",node!=\"\"}), \"worker\", \"$1\", \"node\", \"(.+)\"), \"type\", \"k3s node\", \"\", \"\")) or sum by (worker, type) (label_replace(label_replace(100 * (1 - avg(rate(host_cpu_seconds_total{mode=\"idle\",job=\"mpc-i7-vector\",node=\"i7g10\"}[5m]))), \"worker\", \"mpc-i7-g10\", \"\", \"\"), \"type\", \"docker · cpu-only\", \"\", \"\"))",
+       "legend": "{{worker}}"
       }
      ],
-     "unit": "none",
+     "unit": "percent",
      "min": 0,
-     "max": 110,
+     "max": 100,
      "softMax": null,
      "thresholds": [
       {
        "value": 0,
-       "color": "#1EA8FF"
+       "color": "#5b3df5"
+      },
+      {
+       "value": 60,
+       "color": "#9d4dff"
+      },
+      {
+       "value": 80,
+       "color": "#f018c0"
+      },
+      {
+       "value": 92,
+       "color": "#ff2e63"
       }
      ],
-     "colorMode": "fixed",
-     "fixedColor": "#7B1FA2",
+     "colorMode": "thresholds",
+     "fixedColor": "",
      "mappings": [],
-     "overrides": {
-      "mallardhub": {
-       "color": "#E61E8C"
-      },
-      "mallard-server2": {
-       "color": "#1EA8FF"
-      },
-      "mallard-server3": {
-       "color": "#7B1FA2"
-      }
-     },
-     "textMode": "auto",
+     "overrides": {},
+     "textMode": "",
+     "fillMode": "",
      "noValue": "",
      "stacking": "none",
      "columns": [],
      "renames": {},
      "excludes": [],
-     "empty": "NO DATA"
+     "empty": "NO DATA",
+     "span": 7
+    },
+    {
+     "id": "panel-11",
+     "title": "Memory · Now",
+     "desc": "Current memory use per worker.",
+     "kind": "bargauge",
+     "queries": [
+      {
+       "expr": "sum by (worker, type) (label_replace(label_replace(100 * sum by (node) (container_memory_working_set_bytes{container!=\"\",node!=\"\"}) / sum by (node) (kube_node_status_allocatable{resource=\"memory\",node!=\"\"}), \"worker\", \"$1\", \"node\", \"(.+)\"), \"type\", \"k3s node\", \"\", \"\")) or sum by (worker, type) (label_replace(label_replace(100 * (1 - (sum(host_memory_available_bytes{job=\"mpc-i7-vector\",node=\"i7g10\"}) / sum(host_memory_total_bytes{job=\"mpc-i7-vector\",node=\"i7g10\"}))), \"worker\", \"mpc-i7-g10\", \"\", \"\"), \"type\", \"docker · cpu-only\", \"\", \"\")) or sum by (worker, type) (label_replace(label_replace(100 * (1 - mallard_android_memory_available_bytes{node=\"mallard-android-01\"} / mallard_android_memory_total_bytes{node=\"mallard-android-01\"}), \"worker\", \"android-01\", \"\", \"\"), \"type\", \"android · edge\", \"\", \"\"))",
+       "legend": "{{worker}}"
+      }
+     ],
+     "unit": "percent",
+     "min": 0,
+     "max": 100,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#5b3df5"
+      },
+      {
+       "value": 60,
+       "color": "#9d4dff"
+      },
+      {
+       "value": 80,
+       "color": "#f018c0"
+      },
+      {
+       "value": 92,
+       "color": "#ff2e63"
+      }
+     ],
+     "colorMode": "thresholds",
+     "fixedColor": "",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "",
+     "fillMode": "",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 7
     },
     {
      "id": "panel-12",
+     "title": "Worker Fleet",
+     "desc": "Every worker in one table: status, CPU, memory, pods and GPUs. Android is edge-only (no CPU %).",
+     "kind": "table",
+     "queries": [
+      {
+       "expr": "sum by (worker, type) (label_replace(label_replace(kube_node_status_condition{condition=\"Ready\",status=\"true\",node!=\"\"}, \"worker\", \"$1\", \"node\", \"(.+)\"), \"type\", \"k3s node\", \"\", \"\")) or sum by (worker, type) (label_replace(label_replace((min(up{job=~\"mpc-i7-vector|mpc-i7-docker\"}) or vector(0)), \"worker\", \"mpc-i7-g10\", \"\", \"\"), \"type\", \"docker · cpu-only\", \"\", \"\")) or sum by (worker, type) (label_replace(label_replace((max(mallard_android_up{node=\"mallard-android-01\"}) or vector(0)), \"worker\", \"android-01\", \"\", \"\"), \"type\", \"android · edge\", \"\", \"\"))",
+       "legend": ""
+      },
+      {
+       "expr": "sum by (worker, type) (label_replace(label_replace(100 * sum by (node) (rate(container_cpu_usage_seconds_total{container!=\"\",node!=\"\"}[5m])) / sum by (node) (kube_node_status_allocatable{resource=\"cpu\",node!=\"\"}), \"worker\", \"$1\", \"node\", \"(.+)\"), \"type\", \"k3s node\", \"\", \"\")) or sum by (worker, type) (label_replace(label_replace(100 * (1 - avg(rate(host_cpu_seconds_total{mode=\"idle\",job=\"mpc-i7-vector\",node=\"i7g10\"}[5m]))), \"worker\", \"mpc-i7-g10\", \"\", \"\"), \"type\", \"docker · cpu-only\", \"\", \"\"))",
+       "legend": ""
+      },
+      {
+       "expr": "sum by (worker, type) (label_replace(label_replace(100 * sum by (node) (container_memory_working_set_bytes{container!=\"\",node!=\"\"}) / sum by (node) (kube_node_status_allocatable{resource=\"memory\",node!=\"\"}), \"worker\", \"$1\", \"node\", \"(.+)\"), \"type\", \"k3s node\", \"\", \"\")) or sum by (worker, type) (label_replace(label_replace(100 * (1 - (sum(host_memory_available_bytes{job=\"mpc-i7-vector\",node=\"i7g10\"}) / sum(host_memory_total_bytes{job=\"mpc-i7-vector\",node=\"i7g10\"}))), \"worker\", \"mpc-i7-g10\", \"\", \"\"), \"type\", \"docker · cpu-only\", \"\", \"\")) or sum by (worker, type) (label_replace(label_replace(100 * (1 - mallard_android_memory_available_bytes{node=\"mallard-android-01\"} / mallard_android_memory_total_bytes{node=\"mallard-android-01\"}), \"worker\", \"android-01\", \"\", \"\"), \"type\", \"android · edge\", \"\", \"\"))",
+       "legend": ""
+      },
+      {
+       "expr": "sum by (worker, type) (label_replace(label_replace(sum by (node) (kube_pod_info{node!=\"\"}), \"worker\", \"$1\", \"node\", \"(.+)\"), \"type\", \"k3s node\", \"\", \"\"))",
+       "legend": ""
+      },
+      {
+       "expr": "sum by (worker, type) (label_replace(label_replace(kube_node_status_allocatable{resource=\"nvidia_com_gpu\",node!=\"\"}, \"worker\", \"$1\", \"node\", \"(.+)\"), \"type\", \"k3s node\", \"\", \"\"))",
+       "legend": ""
+      }
+     ],
+     "unit": "short",
+     "min": null,
+     "max": null,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#3ddcff"
+      }
+     ],
+     "colorMode": "fixed",
+     "fixedColor": "#9d4dff",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "",
+     "fillMode": "",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [
+      "worker",
+      "type",
+      "Status",
+      "CPU",
+      "Memory",
+      "Pods",
+      "GPUs"
+     ],
+     "renames": {
+      "worker": "Worker",
+      "type": "Type"
+     },
+     "excludes": [
+      "Value"
+     ],
+     "empty": "NO WORKERS",
+     "span": 16,
+     "merge": {
+      "on": [
+       "worker",
+       "type"
+      ],
+      "columns": [
+       {
+        "name": "Status",
+        "unit": "none",
+        "mappings": [
+         {
+          "value": "0",
+          "text": "OFFLINE",
+          "color": "#ff2e63"
+         },
+         {
+          "value": "1",
+          "text": "ONLINE",
+          "color": "#3ddcff"
+         }
+        ]
+       },
+       {
+        "name": "CPU",
+        "unit": "percent"
+       },
+       {
+        "name": "Memory",
+        "unit": "percent"
+       },
+       {
+        "name": "Pods",
+        "unit": "none"
+       },
+       {
+        "name": "GPUs",
+        "unit": "none"
+       }
+      ]
+     }
+    },
+    {
+     "id": "panel-13",
      "title": "Pod Capacity Used",
-     "desc": "Share of allocatable pod slots in use on each node.",
+     "desc": "Pods scheduled vs. allocatable pod slots per node.",
      "kind": "gauge",
      "queries": [
       {
@@ -398,625 +578,41 @@
      "thresholds": [
       {
        "value": 0,
-       "color": "#1EA8FF"
+       "color": "#3ddcff"
       },
       {
        "value": 0.7,
-       "color": "#FF4BB4"
+       "color": "#ffb454"
       },
       {
        "value": 0.9,
-       "color": "#E61E8C"
+       "color": "#ff2e63"
       }
      ],
      "colorMode": "thresholds",
      "fixedColor": "",
      "mappings": [],
      "overrides": {},
-     "textMode": "auto",
-     "noValue": "",
-     "stacking": "none",
-     "columns": [],
-     "renames": {},
-     "excludes": [],
-     "empty": "NO DATA"
-    },
-    {
-     "id": "panel-13",
-     "title": "CPU Usage per Node",
-     "desc": "CPU used by k3s pods (cAdvisor).",
-     "kind": "timeseries",
-     "queries": [
-      {
-       "expr": "sum by (node) (rate(container_cpu_usage_seconds_total{container!=\"\",node=~\"$node\",node!=\"\"}[$__rate_interval]))",
-       "legend": "{{node}}"
-      }
-     ],
-     "unit": "cores",
-     "min": null,
-     "max": null,
-     "softMax": null,
-     "thresholds": [
-      {
-       "value": 0,
-       "color": "#1EA8FF"
-      }
-     ],
-     "colorMode": "palette-classic",
-     "fixedColor": "",
-     "mappings": [],
-     "overrides": {
-      "mallardhub": {
-       "color": "#E61E8C"
-      },
-      "mallard-server2": {
-       "color": "#1EA8FF"
-      },
-      "mallard-server3": {
-       "color": "#7B1FA2"
-      }
-     },
      "textMode": "",
+     "fillMode": "",
      "noValue": "",
      "stacking": "none",
      "columns": [],
      "renames": {},
      "excludes": [],
-     "empty": "NO DATA"
-    },
-    {
-     "id": "panel-14",
-     "title": "CPU \u00b7 % of Allocatable",
-     "desc": "The axis grows past 25% automatically if load rises.",
-     "kind": "timeseries",
-     "queries": [
-      {
-       "expr": "sum by (node) (rate(container_cpu_usage_seconds_total{container!=\"\",node=~\"$node\",node!=\"\"}[$__rate_interval])) / sum by (node) (kube_node_status_allocatable{resource=\"cpu\",node=~\"$node\",node!=\"\"})",
-       "legend": "{{node}}"
-      }
-     ],
-     "unit": "percentunit",
-     "min": 0,
-     "max": null,
-     "softMax": 0.25,
-     "thresholds": [
-      {
-       "value": 0,
-       "color": "#1EA8FF"
-      }
-     ],
-     "colorMode": "palette-classic",
-     "fixedColor": "",
-     "mappings": [],
-     "overrides": {
-      "mallardhub": {
-       "color": "#E61E8C"
-      },
-      "mallard-server2": {
-       "color": "#1EA8FF"
-      },
-      "mallard-server3": {
-       "color": "#7B1FA2"
-      }
-     },
-     "textMode": "",
-     "noValue": "",
-     "stacking": "none",
-     "columns": [],
-     "renames": {},
-     "excludes": [],
-     "empty": "NO DATA"
-    },
-    {
-     "id": "panel-15",
-     "title": "Memory Working Set per Node",
-     "desc": "Memory used by k3s pods (cAdvisor).",
-     "kind": "timeseries",
-     "queries": [
-      {
-       "expr": "sum by (node) (container_memory_working_set_bytes{container!=\"\",node=~\"$node\",node!=\"\"})",
-       "legend": "{{node}}"
-      }
-     ],
-     "unit": "bytes",
-     "min": 0,
-     "max": null,
-     "softMax": null,
-     "thresholds": [
-      {
-       "value": 0,
-       "color": "#1EA8FF"
-      }
-     ],
-     "colorMode": "palette-classic",
-     "fixedColor": "",
-     "mappings": [],
-     "overrides": {
-      "mallardhub": {
-       "color": "#E61E8C"
-      },
-      "mallard-server2": {
-       "color": "#1EA8FF"
-      },
-      "mallard-server3": {
-       "color": "#7B1FA2"
-      }
-     },
-     "textMode": "",
-     "noValue": "",
-     "stacking": "none",
-     "columns": [],
-     "renames": {},
-     "excludes": [],
-     "empty": "NO DATA"
-    },
-    {
-     "id": "panel-16",
-     "title": "Memory \u00b7 % of Allocatable",
-     "desc": "The axis grows past 25% automatically if load rises.",
-     "kind": "timeseries",
-     "queries": [
-      {
-       "expr": "sum by (node) (container_memory_working_set_bytes{container!=\"\",node=~\"$node\",node!=\"\"}) / sum by (node) (kube_node_status_allocatable{resource=\"memory\",node=~\"$node\",node!=\"\"})",
-       "legend": "{{node}}"
-      }
-     ],
-     "unit": "percentunit",
-     "min": 0,
-     "max": null,
-     "softMax": 0.25,
-     "thresholds": [
-      {
-       "value": 0,
-       "color": "#1EA8FF"
-      }
-     ],
-     "colorMode": "palette-classic",
-     "fixedColor": "",
-     "mappings": [],
-     "overrides": {
-      "mallardhub": {
-       "color": "#E61E8C"
-      },
-      "mallard-server2": {
-       "color": "#1EA8FF"
-      },
-      "mallard-server3": {
-       "color": "#7B1FA2"
-      }
-     },
-     "textMode": "",
-     "noValue": "",
-     "stacking": "none",
-     "columns": [],
-     "renames": {},
-     "excludes": [],
-     "empty": "NO DATA"
+     "empty": "NO DATA",
+     "span": 8
     }
    ]
   },
   {
-   "id": "s3",
-   "title": "03 \u00b7 WORKLOADS",
+   "id": "s2",
+   "title": "02 · GPU",
    "panels": [
-    {
-     "id": "panel-18",
-     "title": "Pods by Phase",
-     "desc": "",
-     "kind": "timeseries",
-     "queries": [
-      {
-       "expr": "sum by (phase) (kube_pod_status_phase{namespace=~\"$namespace\",namespace!=\"\"})",
-       "legend": "{{phase}}"
-      }
-     ],
-     "unit": "short",
-     "min": 0,
-     "max": null,
-     "softMax": null,
-     "thresholds": [
-      {
-       "value": 0,
-       "color": "#1EA8FF"
-      }
-     ],
-     "colorMode": "palette-classic",
-     "fixedColor": "",
-     "mappings": [],
-     "overrides": {
-      "Pending": {
-       "color": "#FF4BB4"
-      },
-      "Running": {
-       "color": "#1EA8FF"
-      },
-      "Failed": {
-       "color": "#E61E8C"
-      },
-      "Succeeded": {
-       "color": "#1EA8FF"
-      },
-      "Unknown": {
-       "color": "#7B1FA2"
-      }
-     },
-     "textMode": "",
-     "noValue": "",
-     "stacking": "normal",
-     "columns": [],
-     "renames": {},
-     "excludes": [],
-     "empty": "NO DATA"
-    },
-    {
-     "id": "panel-19",
-     "title": "Top 10 Pods \u00b7 CPU",
-     "desc": "Highest CPU pods in the selected namespaces.",
-     "kind": "bargauge",
-     "queries": [
-      {
-       "expr": "topk(10, sum by (namespace, pod) (rate(container_cpu_usage_seconds_total{container!=\"\",pod!=\"\",namespace=~\"$namespace\",namespace!=\"\"}[$__rate_interval])))",
-       "legend": "{{namespace}} / {{pod}}"
-      }
-     ],
-     "unit": "cores",
-     "min": 0,
-     "max": null,
-     "softMax": null,
-     "thresholds": [
-      {
-       "value": 0,
-       "color": "#1EA8FF"
-      }
-     ],
-     "colorMode": "fixed",
-     "fixedColor": "#E61E8C",
-     "mappings": [],
-     "overrides": {},
-     "textMode": "auto",
-     "noValue": "",
-     "stacking": "none",
-     "columns": [],
-     "renames": {},
-     "excludes": [],
-     "empty": "NO DATA"
-    },
     {
      "id": "panel-20",
-     "title": "Top 10 Pods \u00b7 Memory",
-     "desc": "Highest memory pods in the selected namespaces.",
-     "kind": "bargauge",
-     "queries": [
-      {
-       "expr": "topk(10, sum by (namespace, pod) (container_memory_working_set_bytes{container!=\"\",pod!=\"\",namespace=~\"$namespace\",namespace!=\"\"}))",
-       "legend": "{{namespace}} / {{pod}}"
-      }
-     ],
-     "unit": "bytes",
-     "min": 0,
-     "max": null,
-     "softMax": null,
-     "thresholds": [
-      {
-       "value": 0,
-       "color": "#1EA8FF"
-      }
-     ],
-     "colorMode": "fixed",
-     "fixedColor": "#1EA8FF",
-     "mappings": [],
-     "overrides": {},
-     "textMode": "auto",
-     "noValue": "",
-     "stacking": "none",
-     "columns": [],
-     "renames": {},
-     "excludes": [],
-     "empty": "NO DATA"
-    },
-    {
-     "id": "panel-21",
-     "title": "Container Memory \u00b7 Used vs Limit",
-     "desc": "Only containers that have a memory limit. Close to 100% means OOM risk.",
-     "kind": "bargauge",
-     "queries": [
-      {
-       "expr": "max by (namespace, pod, container) (container_memory_working_set_bytes{container!=\"\",pod!=\"\",namespace=~\"$namespace\",namespace!=\"\"}) / max by (namespace, pod, container) (kube_pod_container_resource_limits{resource=\"memory\",pod!=\"\",namespace=~\"$namespace\",namespace!=\"\"})",
-       "legend": "{{namespace}} / {{pod}} / {{container}}"
-      }
-     ],
-     "unit": "percentunit",
-     "min": 0,
-     "max": 1,
-     "softMax": null,
-     "thresholds": [
-      {
-       "value": 0,
-       "color": "#1EA8FF"
-      },
-      {
-       "value": 0.75,
-       "color": "#FF4BB4"
-      },
-      {
-       "value": 0.9,
-       "color": "#E61E8C"
-      }
-     ],
-     "colorMode": "thresholds",
-     "fixedColor": "",
-     "mappings": [],
-     "overrides": {},
-     "textMode": "auto",
-     "noValue": "",
-     "stacking": "none",
-     "columns": [],
-     "renames": {},
-     "excludes": [],
-     "empty": "NO DATA"
-    },
-    {
-     "id": "panel-22",
-     "title": "Containers Waiting",
-     "desc": "CrashLoopBackOff, ImagePullBackOff and similar. Empty is good.",
-     "kind": "table",
-     "queries": [
-      {
-       "expr": "sum by (namespace, pod, reason) (kube_pod_container_status_waiting_reason{pod!=\"\",namespace=~\"$namespace\",namespace!=\"\"}) > 0",
-       "legend": ""
-      }
-     ],
-     "unit": "short",
-     "min": null,
-     "max": null,
-     "softMax": null,
-     "thresholds": [
-      {
-       "value": 0,
-       "color": "#1EA8FF"
-      }
-     ],
-     "colorMode": "fixed",
-     "fixedColor": "#7B1FA2",
-     "mappings": [],
-     "overrides": {},
-     "textMode": "",
-     "noValue": "",
-     "stacking": "none",
-     "columns": [
-      "namespace",
-      "pod",
-      "reason"
-     ],
-     "renames": {
-      "namespace": "Namespace",
-      "pod": "Pod",
-      "reason": "Reason"
-     },
-     "excludes": [
-      "Time",
-      "Value",
-      "__name__",
-      "cluster",
-      "instance",
-      "job"
-     ],
-     "empty": "ALL CLEAR"
-    },
-    {
-     "id": "panel-23",
-     "title": "Last Termination Reasons",
-     "desc": "Why a container last terminated (OOMKilled, Error, ...). Stays listed until the pod is recreated, so this is history, not just the last hour.",
-     "kind": "table",
-     "queries": [
-      {
-       "expr": "sum by (namespace, pod, reason) (kube_pod_container_status_last_terminated_reason{pod!=\"\",namespace=~\"$namespace\",namespace!=\"\"}) > 0",
-       "legend": ""
-      }
-     ],
-     "unit": "short",
-     "min": null,
-     "max": null,
-     "softMax": null,
-     "thresholds": [
-      {
-       "value": 0,
-       "color": "#1EA8FF"
-      }
-     ],
-     "colorMode": "fixed",
-     "fixedColor": "#7B1FA2",
-     "mappings": [],
-     "overrides": {},
-     "textMode": "",
-     "noValue": "",
-     "stacking": "none",
-     "columns": [
-      "namespace",
-      "pod",
-      "reason"
-     ],
-     "renames": {
-      "namespace": "Namespace",
-      "pod": "Pod",
-      "reason": "Reason"
-     },
-     "excludes": [
-      "Time",
-      "Value",
-      "__name__",
-      "cluster",
-      "instance",
-      "job"
-     ],
-     "empty": "NO TERMINATIONS"
-    },
-    {
-     "id": "panel-24",
-     "title": "Pod Restarts \u00b7 Last Hour",
-     "desc": "Pods with at least one restart in the last hour. Empty is good.",
-     "kind": "table",
-     "queries": [
-      {
-       "expr": "sum by (namespace, pod) (increase(kube_pod_container_status_restarts_total{pod!=\"\",namespace=~\"$namespace\",namespace!=\"\"}[1h])) > 0",
-       "legend": ""
-      }
-     ],
-     "unit": "short",
-     "min": null,
-     "max": null,
-     "softMax": null,
-     "thresholds": [
-      {
-       "value": 0,
-       "color": "#1EA8FF"
-      }
-     ],
-     "colorMode": "fixed",
-     "fixedColor": "#7B1FA2",
-     "mappings": [],
-     "overrides": {},
-     "textMode": "",
-     "noValue": "",
-     "stacking": "none",
-     "columns": [
-      "namespace",
-      "pod",
-      "Value"
-     ],
-     "renames": {
-      "Value": "Restarts (1h)",
-      "namespace": "Namespace",
-      "pod": "Pod"
-     },
-     "excludes": [
-      "Time",
-      "__name__",
-      "cluster",
-      "instance",
-      "job"
-     ],
-     "empty": "NO RESTARTS"
-    }
-   ]
-  },
-  {
-   "id": "s4",
-   "title": "04 \u00b7 JOBS",
-   "panels": [
-    {
-     "id": "panel-26",
-     "title": "Jobs Active",
-     "desc": "",
-     "kind": "stat",
-     "queries": [
-      {
-       "expr": "sum(kube_job_status_active{namespace=~\"$namespace\",namespace!=\"\"})",
-       "legend": ""
-      }
-     ],
-     "unit": "none",
-     "min": null,
-     "max": null,
-     "softMax": null,
-     "thresholds": [
-      {
-       "value": 0,
-       "color": "#1EA8FF"
-      }
-     ],
-     "colorMode": "fixed",
-     "fixedColor": "#1EA8FF",
-     "mappings": [],
-     "overrides": {},
-     "textMode": "auto",
-     "noValue": "0",
-     "stacking": "none",
-     "columns": [],
-     "renames": {},
-     "excludes": [],
-     "empty": "NO DATA"
-    },
-    {
-     "id": "panel-27",
-     "title": "Jobs Failed",
-     "desc": "",
-     "kind": "stat",
-     "queries": [
-      {
-       "expr": "sum(kube_job_status_failed{namespace=~\"$namespace\",namespace!=\"\"})",
-       "legend": ""
-      }
-     ],
-     "unit": "none",
-     "min": null,
-     "max": null,
-     "softMax": null,
-     "thresholds": [
-      {
-       "value": 0,
-       "color": "#1EA8FF"
-      },
-      {
-       "value": 1,
-       "color": "#E61E8C"
-      }
-     ],
-     "colorMode": "thresholds",
-     "fixedColor": "",
-     "mappings": [],
-     "overrides": {},
-     "textMode": "auto",
-     "noValue": "0",
-     "stacking": "none",
-     "columns": [],
-     "renames": {},
-     "excludes": [],
-     "empty": "NO DATA"
-    },
-    {
-     "id": "panel-28",
-     "title": "Jobs Succeeded",
-     "desc": "",
-     "kind": "stat",
-     "queries": [
-      {
-       "expr": "sum(kube_job_status_succeeded{namespace=~\"$namespace\",namespace!=\"\"})",
-       "legend": ""
-      }
-     ],
-     "unit": "none",
-     "min": null,
-     "max": null,
-     "softMax": null,
-     "thresholds": [
-      {
-       "value": 0,
-       "color": "#1EA8FF"
-      }
-     ],
-     "colorMode": "fixed",
-     "fixedColor": "#1EA8FF",
-     "mappings": [],
-     "overrides": {},
-     "textMode": "auto",
-     "noValue": "0",
-     "stacking": "none",
-     "columns": [],
-     "renames": {},
-     "excludes": [],
-     "empty": "NO DATA"
-    }
-   ]
-  },
-  {
-   "id": "s5",
-   "title": "05 \u00b7 GPU CAPACITY & UTILIZATION",
-   "panels": [
-    {
-     "id": "panel-30",
      "title": "GPUs Allocatable",
-     "desc": "Allocatable NVIDIA GPUs per node.",
+     "desc": "GPUs advertised by the NVIDIA device plugin per node.",
      "kind": "stat",
      "queries": [
       {
@@ -1031,25 +627,27 @@
      "thresholds": [
       {
        "value": 0,
-       "color": "#1EA8FF"
+       "color": "#3ddcff"
       }
      ],
      "colorMode": "fixed",
-     "fixedColor": "#1EA8FF",
+     "fixedColor": "#3ddcff",
      "mappings": [],
      "overrides": {},
      "textMode": "value_and_name",
+     "fillMode": "value",
      "noValue": "",
      "stacking": "none",
      "columns": [],
      "renames": {},
      "excludes": [],
-     "empty": "NO DATA"
+     "empty": "NO DATA",
+     "span": 6
     },
     {
-     "id": "panel-31",
+     "id": "panel-21",
      "title": "GPUs Requested",
-     "desc": "GPUs requested by pods; 0 when idle.",
+     "desc": "GPUs reserved by pods per node.",
      "kind": "stat",
      "queries": [
       {
@@ -1064,25 +662,27 @@
      "thresholds": [
       {
        "value": 0,
-       "color": "#1EA8FF"
+       "color": "#f018c0"
       }
      ],
      "colorMode": "fixed",
-     "fixedColor": "#7B1FA2",
+     "fixedColor": "#f018c0",
      "mappings": [],
      "overrides": {},
      "textMode": "value_and_name",
+     "fillMode": "value",
      "noValue": "",
      "stacking": "none",
      "columns": [],
      "renames": {},
      "excludes": [],
-     "empty": "NO DATA"
+     "empty": "NO DATA",
+     "span": 6
     },
     {
-     "id": "panel-32",
+     "id": "panel-22",
      "title": "GPUs Free",
-     "desc": "Allocatable minus requested. Red = fully booked.",
+     "desc": "Allocatable minus requested per node.",
      "kind": "stat",
      "queries": [
       {
@@ -1097,11 +697,11 @@
      "thresholds": [
       {
        "value": 0,
-       "color": "#E61E8C"
+       "color": "#9d4dff"
       },
       {
        "value": 1,
-       "color": "#FF4BB4"
+       "color": "#3ddcff"
       }
      ],
      "colorMode": "thresholds",
@@ -1109,17 +709,308 @@
      "mappings": [],
      "overrides": {},
      "textMode": "value_and_name",
+     "fillMode": "value",
      "noValue": "",
      "stacking": "none",
      "columns": [],
      "renames": {},
      "excludes": [],
-     "empty": "NO DATA"
+     "empty": "NO DATA",
+     "span": 6
     },
     {
-     "id": "panel-33",
+     "id": "panel-23",
+     "title": "Hottest GPU",
+     "desc": "Highest GPU temperature across all exporters.",
+     "kind": "stat",
+     "queries": [
+      {
+       "expr": "max(nvidia_smi_temperature_gpu)",
+       "legend": "max"
+      }
+     ],
+     "unit": "celsius",
+     "min": null,
+     "max": null,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#3ddcff"
+      },
+      {
+       "value": 75,
+       "color": "#ffb454"
+      },
+      {
+       "value": 85,
+       "color": "#ff2e63"
+      }
+     ],
+     "colorMode": "thresholds",
+     "fixedColor": "",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "auto",
+     "fillMode": "value",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 6
+    },
+    {
+     "id": "panel-24",
+     "title": "GPU Utilisation · Now",
+     "desc": "Current GPU core utilisation per exporter.",
+     "kind": "bargauge",
+     "queries": [
+      {
+       "expr": "nvidia_smi_utilization_gpu_ratio",
+       "legend": "{{job}}"
+      }
+     ],
+     "unit": "percentunit",
+     "min": 0,
+     "max": 1,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#5b3df5"
+      },
+      {
+       "value": 0.6,
+       "color": "#9d4dff"
+      },
+      {
+       "value": 0.85,
+       "color": "#f018c0"
+      },
+      {
+       "value": 0.97,
+       "color": "#ff2e63"
+      }
+     ],
+     "colorMode": "thresholds",
+     "fixedColor": "",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "",
+     "fillMode": "",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 8
+    },
+    {
+     "id": "panel-25",
+     "title": "VRAM Used · Now",
+     "desc": "VRAM used as a share of total VRAM per GPU.",
+     "kind": "bargauge",
+     "queries": [
+      {
+       "expr": "nvidia_smi_memory_used_bytes / nvidia_smi_memory_total_bytes",
+       "legend": "{{job}}"
+      }
+     ],
+     "unit": "percentunit",
+     "min": 0,
+     "max": 1,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#5b3df5"
+      },
+      {
+       "value": 0.6,
+       "color": "#9d4dff"
+      },
+      {
+       "value": 0.85,
+       "color": "#f018c0"
+      },
+      {
+       "value": 0.95,
+       "color": "#ff2e63"
+      }
+     ],
+     "colorMode": "thresholds",
+     "fixedColor": "",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "",
+     "fillMode": "",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 8
+    },
+    {
+     "id": "panel-26",
+     "title": "GPU Temperature · Now",
+     "desc": "Current GPU temperature per exporter.",
+     "kind": "bargauge",
+     "queries": [
+      {
+       "expr": "nvidia_smi_temperature_gpu",
+       "legend": "{{job}}"
+      }
+     ],
+     "unit": "celsius",
+     "min": 20,
+     "max": 100,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#5b3df5"
+      },
+      {
+       "value": 60,
+       "color": "#9d4dff"
+      },
+      {
+       "value": 75,
+       "color": "#ffb454"
+      },
+      {
+       "value": 85,
+       "color": "#ff2e63"
+      }
+     ],
+     "colorMode": "thresholds",
+     "fixedColor": "",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "",
+     "fillMode": "",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 8
+    },
+    {
+     "id": "panel-27",
+     "title": "GPU Utilisation",
+     "desc": "GPU core utilisation over time.",
+     "kind": "timeseries",
+     "queries": [
+      {
+       "expr": "nvidia_smi_utilization_gpu_ratio",
+       "legend": "{{job}}"
+      }
+     ],
+     "unit": "percentunit",
+     "min": 0,
+     "max": 1,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#3ddcff"
+      }
+     ],
+     "colorMode": "shades",
+     "fixedColor": "#f018c0",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "",
+     "fillMode": "",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 8
+    },
+    {
+     "id": "panel-28",
+     "title": "GPU Temperature",
+     "desc": "GPU temperature over time.",
+     "kind": "timeseries",
+     "queries": [
+      {
+       "expr": "nvidia_smi_temperature_gpu",
+       "legend": "{{job}}"
+      }
+     ],
+     "unit": "celsius",
+     "min": null,
+     "max": null,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#3ddcff"
+      }
+     ],
+     "colorMode": "shades",
+     "fixedColor": "#9d4dff",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "",
+     "fillMode": "",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 8
+    },
+    {
+     "id": "panel-29",
+     "title": "GPU VRAM Used",
+     "desc": "VRAM in use over time.",
+     "kind": "timeseries",
+     "queries": [
+      {
+       "expr": "nvidia_smi_memory_used_bytes",
+       "legend": "{{job}}"
+      }
+     ],
+     "unit": "bytes",
+     "min": 0,
+     "max": null,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#3ddcff"
+      }
+     ],
+     "colorMode": "shades",
+     "fixedColor": "#4d7cff",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "",
+     "fillMode": "",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 8
+    },
+    {
+     "id": "panel-30",
      "title": "GPU Requested by Pod",
-     "desc": "Which pod holds a GPU. Verify completed Job pods disappear from here after they finish.",
+     "desc": "Pods that currently hold a GPU request.",
      "kind": "table",
      "queries": [
       {
@@ -1134,14 +1025,15 @@
      "thresholds": [
       {
        "value": 0,
-       "color": "#1EA8FF"
+       "color": "#3ddcff"
       }
      ],
      "colorMode": "fixed",
-     "fixedColor": "#7B1FA2",
+     "fixedColor": "#9d4dff",
      "mappings": [],
      "overrides": {},
      "textMode": "",
+     "fillMode": "",
      "noValue": "",
      "stacking": "none",
      "columns": [
@@ -1169,256 +1061,258 @@
       "uid",
       "unit"
      ],
-     "empty": "NO GPU REQUESTS"
-    },
+     "empty": "NO GPU REQUESTS",
+     "span": 24
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "title": "03 · CPU",
+   "panels": [
     {
-     "id": "panel-34",
-     "title": "GPU Utilization",
-     "desc": "From nvidia_gpu_exporter.",
+     "id": "panel-40",
+     "title": "k3s · CPU % of Allocatable",
+     "desc": "Container CPU per node relative to allocatable CPU.",
      "kind": "timeseries",
      "queries": [
       {
-       "expr": "nvidia_smi_utilization_gpu_ratio",
-       "legend": "{{job}}"
+       "expr": "sum by (node) (rate(container_cpu_usage_seconds_total{container!=\"\",node=~\"$node\",node!=\"\"}[$__rate_interval])) / sum by (node) (kube_node_status_allocatable{resource=\"cpu\",node=~\"$node\",node!=\"\"})",
+       "legend": "{{node}}"
       }
      ],
      "unit": "percentunit",
      "min": 0,
-     "max": 1,
+     "max": null,
      "softMax": null,
      "thresholds": [
       {
        "value": 0,
-       "color": "#1EA8FF"
+       "color": "#3ddcff"
       }
      ],
      "colorMode": "palette-classic",
      "fixedColor": "",
      "mappings": [],
-     "overrides": {
-      "nvidia-gpu": {
-       "displayName": "mallardhub \u00b7 GTX 1060",
-       "color": "#E61E8C"
-      },
-      "i3-nvidia-gpu": {
-       "displayName": "mallard-server2 \u00b7 GTX 1650 SUPER",
-       "color": "#1EA8FF"
-      },
-      "i7-nvidia-gpu": {
-       "displayName": "mallard-server3 \u00b7 GTX 750 Ti",
-       "color": "#7B1FA2"
-      }
-     },
+     "overrides": {},
      "textMode": "",
+     "fillMode": "",
      "noValue": "",
      "stacking": "none",
      "columns": [],
      "renames": {},
      "excludes": [],
-     "empty": "NO DATA"
+     "empty": "NO DATA",
+     "span": 8
     },
     {
-     "id": "panel-35",
-     "title": "GPU Temperature",
-     "desc": "Dashed lines mark 75 \u00b0C and 85 \u00b0C.",
+     "id": "panel-41",
+     "title": "k3s · CPU Cores Used",
+     "desc": "Container CPU cores consumed per node.",
      "kind": "timeseries",
      "queries": [
       {
-       "expr": "nvidia_smi_temperature_gpu",
-       "legend": "{{job}}"
+       "expr": "sum by (node) (rate(container_cpu_usage_seconds_total{container!=\"\",node=~\"$node\",node!=\"\"}[$__rate_interval]))",
+       "legend": "{{node}}"
       }
      ],
-     "unit": "celsius",
+     "unit": "cores",
+     "min": 0,
+     "max": null,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#3ddcff"
+      }
+     ],
+     "colorMode": "palette-classic",
+     "fixedColor": "",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "",
+     "fillMode": "",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 8
+    },
+    {
+     "id": "panel-42",
+     "title": "MPC i7 · CPU per Core",
+     "desc": "Host CPU utilisation per logical core (CPU-only worker).",
+     "kind": "timeseries",
+     "queries": [
+      {
+       "expr": "100 * (1 - avg by (cpu) (rate(host_cpu_seconds_total{mode=\"idle\",job=\"mpc-i7-vector\",node=\"i7g10\"}[5m])))",
+       "legend": "CPU {{cpu}}"
+      }
+     ],
+     "unit": "percent",
+     "min": 0,
+     "max": 100,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#3ddcff"
+      }
+     ],
+     "colorMode": "shades",
+     "fixedColor": "#ff6bd6",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "",
+     "fillMode": "",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 8
+    },
+    {
+     "id": "panel-43",
+     "title": "MPC i7 · Load Average",
+     "desc": "1, 5 and 15 minute load average.",
+     "kind": "timeseries",
+     "queries": [
+      {
+       "expr": "host_load1{job=\"mpc-i7-vector\",node=\"i7g10\"}",
+       "legend": "1m"
+      },
+      {
+       "expr": "host_load5{job=\"mpc-i7-vector\",node=\"i7g10\"}",
+       "legend": "5m"
+      },
+      {
+       "expr": "host_load15{job=\"mpc-i7-vector\",node=\"i7g10\"}",
+       "legend": "15m"
+      }
+     ],
+     "unit": "short",
+     "min": 0,
+     "max": null,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#3ddcff"
+      }
+     ],
+     "colorMode": "palette-classic",
+     "fixedColor": "",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "",
+     "fillMode": "",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 8
+    },
+    {
+     "id": "panel-44",
+     "title": "MPC i7 · Container CPU (Top 15)",
+     "desc": "CPU used by the 15 busiest Docker containers on the MPC i7.",
+     "kind": "timeseries",
+     "queries": [
+      {
+       "expr": "topk(15, 100 * rate(container_cpu_usage_seconds_total{job=\"mpc-i7-docker\",node=\"i7g10\"}[5m]))",
+       "legend": "{{name}}"
+      }
+     ],
+     "unit": "percent",
+     "min": 0,
+     "max": null,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#3ddcff"
+      }
+     ],
+     "colorMode": "shades",
+     "fixedColor": "#f018c0",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "",
+     "fillMode": "",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 16
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "title": "04 · ANDR · ANDROID EDGE WORKER",
+   "panels": [
+    {
+     "id": "panel-50",
+     "title": "Exporter",
+     "desc": "Termux exporter health on the Android worker.",
+     "kind": "stat",
+     "queries": [
+      {
+       "expr": "mallard_android_up{node=\"mallard-android-01\"}",
+       "legend": "Exporter"
+      }
+     ],
+     "unit": "none",
      "min": null,
      "max": null,
-     "softMax": 90,
+     "softMax": null,
      "thresholds": [
       {
        "value": 0,
-       "color": "#1EA8FF"
+       "color": "#ff2e63"
       },
       {
-       "value": 75,
-       "color": "#FF4BB4"
-      },
-      {
-       "value": 85,
-       "color": "#E61E8C"
+       "value": 1,
+       "color": "#3ddcff"
       }
      ],
-     "colorMode": "palette-classic",
+     "colorMode": "thresholds",
      "fixedColor": "",
-     "mappings": [],
-     "overrides": {
-      "nvidia-gpu": {
-       "displayName": "mallardhub \u00b7 GTX 1060",
-       "color": "#E61E8C"
+     "mappings": [
+      {
+       "value": "0",
+       "text": "DOWN",
+       "color": "#ff2e63"
       },
-      "i3-nvidia-gpu": {
-       "displayName": "mallard-server2 \u00b7 GTX 1650 SUPER",
-       "color": "#1EA8FF"
-      },
-      "i7-nvidia-gpu": {
-       "displayName": "mallard-server3 \u00b7 GTX 750 Ti",
-       "color": "#7B1FA2"
+      {
+       "value": "1",
+       "text": "UP",
+       "color": "#3ddcff"
       }
-     },
-     "textMode": "",
-     "noValue": "",
+     ],
+     "overrides": {},
+     "textMode": "auto",
+     "fillMode": "background",
+     "noValue": "DOWN",
      "stacking": "none",
      "columns": [],
      "renames": {},
      "excludes": [],
-     "empty": "NO DATA"
+     "empty": "NO DATA",
+     "span": 3
     },
     {
-     "id": "panel-36",
-     "title": "GPU VRAM Used",
-     "desc": "VRAM in use per GPU.",
-     "kind": "timeseries",
-     "queries": [
-      {
-       "expr": "nvidia_smi_memory_used_bytes",
-       "legend": "{{job}}"
-      }
-     ],
-     "unit": "bytes",
-     "min": 0,
-     "max": null,
-     "softMax": null,
-     "thresholds": [
-      {
-       "value": 0,
-       "color": "#1EA8FF"
-      }
-     ],
-     "colorMode": "palette-classic",
-     "fixedColor": "",
-     "mappings": [],
-     "overrides": {
-      "nvidia-gpu": {
-       "displayName": "mallardhub \u00b7 GTX 1060",
-       "color": "#E61E8C"
-      },
-      "i3-nvidia-gpu": {
-       "displayName": "mallard-server2 \u00b7 GTX 1650 SUPER",
-       "color": "#1EA8FF"
-      },
-      "i7-nvidia-gpu": {
-       "displayName": "mallard-server3 \u00b7 GTX 750 Ti",
-       "color": "#7B1FA2"
-      }
-     },
-     "textMode": "",
-     "noValue": "",
-     "stacking": "none",
-     "columns": [],
-     "renames": {},
-     "excludes": [],
-     "empty": "NO DATA"
-    }
-   ]
-  },
-  {
-   "id": "s6",
-   "title": "06 \u00b7 NETWORK TRAFFIC",
-   "panels": [
-    {
-     "id": "panel-38",
-     "title": "Network Receive \u00b7 Per Node",
-     "desc": "",
-     "kind": "timeseries",
-     "queries": [
-      {
-       "expr": "sum by (node) (rate(container_network_receive_bytes_total{pod!=\"\",node=~\"$node\",node!=\"\"}[$__rate_interval]))",
-       "legend": "{{node}}"
-      }
-     ],
-     "unit": "Bps",
-     "min": 0,
-     "max": null,
-     "softMax": null,
-     "thresholds": [
-      {
-       "value": 0,
-       "color": "#1EA8FF"
-      }
-     ],
-     "colorMode": "palette-classic",
-     "fixedColor": "",
-     "mappings": [],
-     "overrides": {
-      "mallardhub": {
-       "color": "#E61E8C"
-      },
-      "mallard-server2": {
-       "color": "#1EA8FF"
-      },
-      "mallard-server3": {
-       "color": "#7B1FA2"
-      }
-     },
-     "textMode": "",
-     "noValue": "",
-     "stacking": "none",
-     "columns": [],
-     "renames": {},
-     "excludes": [],
-     "empty": "NO DATA"
-    },
-    {
-     "id": "panel-39",
-     "title": "Network Transmit \u00b7 Per Node",
-     "desc": "",
-     "kind": "timeseries",
-     "queries": [
-      {
-       "expr": "sum by (node) (rate(container_network_transmit_bytes_total{pod!=\"\",node=~\"$node\",node!=\"\"}[$__rate_interval]))",
-       "legend": "{{node}}"
-      }
-     ],
-     "unit": "Bps",
-     "min": 0,
-     "max": null,
-     "softMax": null,
-     "thresholds": [
-      {
-       "value": 0,
-       "color": "#1EA8FF"
-      }
-     ],
-     "colorMode": "palette-classic",
-     "fixedColor": "",
-     "mappings": [],
-     "overrides": {
-      "mallardhub": {
-       "color": "#E61E8C"
-      },
-      "mallard-server2": {
-       "color": "#1EA8FF"
-      },
-      "mallard-server3": {
-       "color": "#7B1FA2"
-      }
-     },
-     "textMode": "",
-     "noValue": "",
-     "stacking": "none",
-     "columns": [],
-     "renames": {},
-     "excludes": [],
-     "empty": "NO DATA"
-    }
-   ]
-  },
-  {
-   "id": "s7",
-   "title": "07 \u00b7 EDGE WORKERS",
-   "panels": [
-    {
-     "id": "panel-40",
-     "title": "Battery charge",
-     "desc": "",
+     "id": "panel-51",
+     "title": "Battery Charge",
+     "desc": "Battery level of the Android worker.",
      "kind": "gauge",
      "queries": [
       {
@@ -1433,38 +1327,75 @@
      "thresholds": [
       {
        "value": 0,
-       "color": "#E61E8C"
+       "color": "#ff2e63"
       },
       {
        "value": 15,
-       "color": "#FF4BB4"
+       "color": "#ffb454"
       },
       {
        "value": 35,
-       "color": "#1EA8FF"
+       "color": "#3ddcff"
       }
      ],
      "colorMode": "thresholds",
      "fixedColor": "",
      "mappings": [],
      "overrides": {},
-     "textMode": "auto",
+     "textMode": "",
+     "fillMode": "",
      "noValue": "",
      "stacking": "none",
      "columns": [],
      "renames": {},
      "excludes": [],
-     "empty": "NO DATA"
+     "empty": "NO DATA",
+     "span": 4
     },
     {
-     "id": "panel-44",
-     "title": "Battery temperature",
-     "desc": "",
+     "id": "panel-52",
+     "title": "Battery State",
+     "desc": "Charging status / plug type / health.",
+     "kind": "stat",
+     "queries": [
+      {
+       "expr": "mallard_android_battery_state{node=\"mallard-android-01\"}",
+       "legend": "{{status}} · {{plugged}} · {{health}}"
+      }
+     ],
+     "unit": "none",
+     "min": null,
+     "max": null,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#c27bff"
+      }
+     ],
+     "colorMode": "fixed",
+     "fixedColor": "#c27bff",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "name",
+     "fillMode": "value",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 5
+    },
+    {
+     "id": "panel-53",
+     "title": "Battery Temp",
+     "desc": "Battery temperature.",
      "kind": "stat",
      "queries": [
       {
        "expr": "mallard_android_battery_temperature_celsius{node=\"mallard-android-01\"}",
-       "legend": "Battery temperature"
+       "legend": "Temp"
       }
      ],
      "unit": "celsius",
@@ -1474,15 +1405,15 @@
      "thresholds": [
       {
        "value": 0,
-       "color": "#1EA8FF"
+       "color": "#3ddcff"
       },
       {
        "value": 38,
-       "color": "#FF4BB4"
+       "color": "#ffb454"
       },
       {
        "value": 43,
-       "color": "#E61E8C"
+       "color": "#ff2e63"
       }
      ],
      "colorMode": "thresholds",
@@ -1490,22 +1421,24 @@
      "mappings": [],
      "overrides": {},
      "textMode": "auto",
+     "fillMode": "value",
      "noValue": "",
      "stacking": "none",
      "columns": [],
      "renames": {},
      "excludes": [],
-     "empty": "NO DATA"
+     "empty": "NO DATA",
+     "span": 3
     },
     {
-     "id": "panel-45",
-     "title": "Battery voltage",
-     "desc": "",
+     "id": "panel-54",
+     "title": "Voltage",
+     "desc": "Battery voltage.",
      "kind": "stat",
      "queries": [
       {
        "expr": "mallard_android_battery_voltage_millivolts{node=\"mallard-android-01\"}",
-       "legend": "Battery voltage"
+       "legend": "Voltage"
       }
      ],
      "unit": "mvolt",
@@ -1515,34 +1448,32 @@
      "thresholds": [
       {
        "value": 0,
-       "color": "#1EA8FF"
-      },
-      {
-       "value": 80,
-       "color": "#E61E8C"
+       "color": "#4d7cff"
       }
      ],
-     "colorMode": "palette-classic",
-     "fixedColor": "",
+     "colorMode": "fixed",
+     "fixedColor": "#4d7cff",
      "mappings": [],
      "overrides": {},
      "textMode": "auto",
+     "fillMode": "value",
      "noValue": "",
      "stacking": "none",
      "columns": [],
      "renames": {},
      "excludes": [],
-     "empty": "NO DATA"
+     "empty": "NO DATA",
+     "span": 3
     },
     {
-     "id": "panel-46",
-     "title": "Battery current (negative = discharging)",
-     "desc": "",
+     "id": "panel-55",
+     "title": "Current",
+     "desc": "Battery current. Negative = discharging.",
      "kind": "stat",
      "queries": [
       {
        "expr": "mallard_android_battery_current_microamps{node=\"mallard-android-01\"} / 1000",
-       "legend": "Battery current"
+       "legend": "Current"
       }
      ],
      "unit": "mamp",
@@ -1552,34 +1483,32 @@
      "thresholds": [
       {
        "value": 0,
-       "color": "#1EA8FF"
-      },
-      {
-       "value": 80,
-       "color": "#E61E8C"
+       "color": "#ff6bd6"
       }
      ],
-     "colorMode": "palette-classic",
-     "fixedColor": "",
+     "colorMode": "fixed",
+     "fixedColor": "#ff6bd6",
      "mappings": [],
      "overrides": {},
      "textMode": "auto",
+     "fillMode": "value",
      "noValue": "",
      "stacking": "none",
      "columns": [],
      "renames": {},
      "excludes": [],
-     "empty": "NO DATA"
+     "empty": "NO DATA",
+     "span": 3
     },
     {
-     "id": "panel-47",
-     "title": "Android uptime",
-     "desc": "",
+     "id": "panel-56",
+     "title": "Uptime",
+     "desc": "Device uptime.",
      "kind": "stat",
      "queries": [
       {
        "expr": "mallard_android_uptime_seconds{node=\"mallard-android-01\"}",
-       "legend": "Device uptime"
+       "legend": "Uptime"
       }
      ],
      "unit": "s",
@@ -1589,52 +1518,46 @@
      "thresholds": [
       {
        "value": 0,
-       "color": "#1EA8FF"
-      },
-      {
-       "value": 80,
-       "color": "#E61E8C"
+       "color": "#9d4dff"
       }
      ],
-     "colorMode": "palette-classic",
-     "fixedColor": "",
+     "colorMode": "fixed",
+     "fixedColor": "#9d4dff",
      "mappings": [],
      "overrides": {},
      "textMode": "auto",
+     "fillMode": "value",
      "noValue": "",
      "stacking": "none",
      "columns": [],
      "renames": {},
      "excludes": [],
-     "empty": "NO DATA"
+     "empty": "NO DATA",
+     "span": 3
     },
     {
-     "id": "panel-48",
-     "title": "Android memory",
-     "desc": "",
+     "id": "panel-57",
+     "title": "Android Memory",
+     "desc": "Memory used and available.",
      "kind": "timeseries",
      "queries": [
       {
        "expr": "mallard_android_memory_total_bytes{node=\"mallard-android-01\"} - mallard_android_memory_available_bytes{node=\"mallard-android-01\"}",
-       "legend": "Memory used (total - available)"
+       "legend": "Used"
       },
       {
        "expr": "mallard_android_memory_available_bytes{node=\"mallard-android-01\"}",
-       "legend": "Memory available"
+       "legend": "Available"
       }
      ],
      "unit": "bytes",
-     "min": null,
+     "min": 0,
      "max": null,
      "softMax": null,
      "thresholds": [
       {
        "value": 0,
-       "color": "#1EA8FF"
-      },
-      {
-       "value": 80,
-       "color": "#E61E8C"
+       "color": "#3ddcff"
       }
      ],
      "colorMode": "palette-classic",
@@ -1642,40 +1565,38 @@
      "mappings": [],
      "overrides": {},
      "textMode": "",
+     "fillMode": "",
      "noValue": "",
      "stacking": "none",
      "columns": [],
      "renames": {},
      "excludes": [],
-     "empty": "NO DATA"
+     "empty": "NO DATA",
+     "span": 8
     },
     {
-     "id": "panel-49",
-     "title": "Termux home filesystem",
-     "desc": "",
+     "id": "panel-58",
+     "title": "Termux Storage",
+     "desc": "Termux home filesystem.",
      "kind": "timeseries",
      "queries": [
       {
-       "expr": "mallard_android_termux_storage_available_bytes{node=\"mallard-android-01\"}",
-       "legend": "Available to Termux"
+       "expr": "mallard_android_termux_storage_total_bytes{node=\"mallard-android-01\"} - mallard_android_termux_storage_available_bytes{node=\"mallard-android-01\"}",
+       "legend": "Used"
       },
       {
-       "expr": "mallard_android_termux_storage_total_bytes{node=\"mallard-android-01\"} - mallard_android_termux_storage_available_bytes{node=\"mallard-android-01\"}",
-       "legend": "Used filesystem space"
+       "expr": "mallard_android_termux_storage_available_bytes{node=\"mallard-android-01\"}",
+       "legend": "Available"
       }
      ],
      "unit": "bytes",
-     "min": null,
+     "min": 0,
      "max": null,
      "softMax": null,
      "thresholds": [
       {
        "value": 0,
-       "color": "#1EA8FF"
-      },
-      {
-       "value": 80,
-       "color": "#E61E8C"
+       "color": "#3ddcff"
       }
      ],
      "colorMode": "palette-classic",
@@ -1683,17 +1604,69 @@
      "mappings": [],
      "overrides": {},
      "textMode": "",
+     "fillMode": "",
      "noValue": "",
      "stacking": "none",
      "columns": [],
      "renames": {},
      "excludes": [],
-     "empty": "NO DATA"
+     "empty": "NO DATA",
+     "span": 8
     },
     {
-     "id": "panel-50",
-     "title": "CPU frequency by core",
-     "desc": "",
+     "id": "panel-59",
+     "title": "Collectors",
+     "desc": "Per-collector availability reported by the exporter.",
+     "kind": "bargauge",
+     "queries": [
+      {
+       "expr": "mallard_android_collector_available{node=\"mallard-android-01\"}",
+       "legend": "{{collector}}"
+      }
+     ],
+     "unit": "none",
+     "min": 0,
+     "max": 1,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#ff2e63"
+      },
+      {
+       "value": 1,
+       "color": "#3ddcff"
+      }
+     ],
+     "colorMode": "thresholds",
+     "fixedColor": "",
+     "mappings": [
+      {
+       "value": "0",
+       "text": "Unavailable",
+       "color": "#ff2e63"
+      },
+      {
+       "value": "1",
+       "text": "Available",
+       "color": "#3ddcff"
+      }
+     ],
+     "overrides": {},
+     "textMode": "",
+     "fillMode": "",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 8
+    },
+    {
+     "id": "panel-60",
+     "title": "CPU Frequency per Core",
+     "desc": "Per-core clock of the Android SoC.",
      "kind": "timeseries",
      "queries": [
       {
@@ -1708,11 +1681,46 @@
      "thresholds": [
       {
        "value": 0,
-       "color": "#1EA8FF"
+       "color": "#3ddcff"
+      }
+     ],
+     "colorMode": "shades",
+     "fixedColor": "#c27bff",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "",
+     "fillMode": "",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 12
+    },
+    {
+     "id": "panel-61",
+     "title": "Battery · Charge & Temp",
+     "desc": "Battery percentage (left) and temperature (right).",
+     "kind": "timeseries",
+     "queries": [
+      {
+       "expr": "mallard_android_battery_percent{node=\"mallard-android-01\"}",
+       "legend": "Charge"
       },
       {
-       "value": 80,
-       "color": "#E61E8C"
+       "expr": "mallard_android_battery_temperature_celsius{node=\"mallard-android-01\"}",
+       "legend": "Temp"
+      }
+     ],
+     "unit": "percent",
+     "min": 0,
+     "max": 100,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#3ddcff"
       }
      ],
      "colorMode": "palette-classic",
@@ -1720,113 +1728,19 @@
      "mappings": [],
      "overrides": {},
      "textMode": "",
+     "fillMode": "",
      "noValue": "",
      "stacking": "none",
      "columns": [],
      "renames": {},
      "excludes": [],
-     "empty": "NO DATA"
+     "empty": "NO DATA",
+     "span": 8
     },
     {
-     "id": "panel-51",
-     "title": "Exporter health",
-     "desc": "",
-     "kind": "stat",
-     "queries": [
-      {
-       "expr": "mallard_android_up{node=\"mallard-android-01\"}",
-       "legend": "Exporter"
-      }
-     ],
-     "unit": "short",
-     "min": 0,
-     "max": 1,
-     "softMax": null,
-     "thresholds": [
-      {
-       "value": 0,
-       "color": "#E61E8C"
-      },
-      {
-       "value": 1,
-       "color": "#1EA8FF"
-      }
-     ],
-     "colorMode": "thresholds",
-     "fixedColor": "",
-     "mappings": [
-      {
-       "value": "0",
-       "text": "DOWN",
-       "color": "#E61E8C"
-      },
-      {
-       "value": "1",
-       "text": "UP",
-       "color": "#1EA8FF"
-      }
-     ],
-     "overrides": {},
-     "textMode": "value",
-     "noValue": "",
-     "stacking": "none",
-     "columns": [],
-     "renames": {},
-     "excludes": [],
-     "empty": "NO DATA"
-    },
-    {
-     "id": "panel-41",
-     "title": "Collector availability",
-     "desc": "",
-     "kind": "bargauge",
-     "queries": [
-      {
-       "expr": "mallard_android_collector_available{node=\"mallard-android-01\"}",
-       "legend": "{{collector}}"
-      }
-     ],
-     "unit": "short",
-     "min": 0,
-     "max": 1,
-     "softMax": null,
-     "thresholds": [
-      {
-       "value": 0,
-       "color": "#E61E8C"
-      },
-      {
-       "value": 1,
-       "color": "#1EA8FF"
-      }
-     ],
-     "colorMode": "thresholds",
-     "fixedColor": "",
-     "mappings": [
-      {
-       "value": "0",
-       "text": "Unavailable",
-       "color": "#E61E8C"
-      },
-      {
-       "value": "1",
-       "text": "Available",
-       "color": "#1EA8FF"
-      }
-     ],
-     "overrides": {},
-     "textMode": "auto",
-     "noValue": "",
-     "stacking": "none",
-     "columns": [],
-     "renames": {},
-     "excludes": [],
-     "empty": "NO DATA"
-    },
-    {
-     "id": "panel-42",
-     "title": "Exporter resident memory",
-     "desc": "",
+     "id": "panel-62",
+     "title": "Exporter RSS",
+     "desc": "Resident memory of the Termux exporter process.",
      "kind": "stat",
      "queries": [
       {
@@ -1841,34 +1755,262 @@
      "thresholds": [
       {
        "value": 0,
-       "color": "#1EA8FF"
-      },
+       "color": "#c27bff"
+      }
+     ],
+     "colorMode": "fixed",
+     "fixedColor": "#c27bff",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "auto",
+     "fillMode": "value",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 4
+    }
+   ]
+  },
+  {
+   "id": "s5",
+   "title": "05 · MEMORY & NETWORK",
+   "panels": [
+    {
+     "id": "panel-70",
+     "title": "k3s · Memory Working Set",
+     "desc": "Container working-set memory per node.",
+     "kind": "timeseries",
+     "queries": [
       {
-       "value": 80,
-       "color": "#E61E8C"
+       "expr": "sum by (node) (container_memory_working_set_bytes{container!=\"\",node=~\"$node\",node!=\"\"})",
+       "legend": "{{node}}"
+      }
+     ],
+     "unit": "bytes",
+     "min": 0,
+     "max": null,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#3ddcff"
       }
      ],
      "colorMode": "palette-classic",
      "fixedColor": "",
      "mappings": [],
      "overrides": {},
-     "textMode": "auto",
+     "textMode": "",
+     "fillMode": "",
      "noValue": "",
      "stacking": "none",
      "columns": [],
      "renames": {},
      "excludes": [],
-     "empty": "NO DATA"
+     "empty": "NO DATA",
+     "span": 8
     },
     {
-     "id": "panel-43",
-     "title": "Battery state",
-     "desc": "",
+     "id": "panel-71",
+     "title": "k3s · Memory % of Allocatable",
+     "desc": "Working set relative to allocatable memory.",
+     "kind": "timeseries",
+     "queries": [
+      {
+       "expr": "sum by (node) (container_memory_working_set_bytes{container!=\"\",node=~\"$node\",node!=\"\"}) / sum by (node) (kube_node_status_allocatable{resource=\"memory\",node=~\"$node\",node!=\"\"})",
+       "legend": "{{node}}"
+      }
+     ],
+     "unit": "percentunit",
+     "min": 0,
+     "max": null,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#3ddcff"
+      }
+     ],
+     "colorMode": "palette-classic",
+     "fixedColor": "",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "",
+     "fillMode": "",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 8
+    },
+    {
+     "id": "panel-72",
+     "title": "MPC i7 · Memory",
+     "desc": "Host memory used vs. available.",
+     "kind": "timeseries",
+     "queries": [
+      {
+       "expr": "host_memory_used_bytes{job=\"mpc-i7-vector\",node=\"i7g10\"}",
+       "legend": "Used"
+      },
+      {
+       "expr": "host_memory_available_bytes{job=\"mpc-i7-vector\",node=\"i7g10\"}",
+       "legend": "Available"
+      }
+     ],
+     "unit": "bytes",
+     "min": 0,
+     "max": null,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#3ddcff"
+      }
+     ],
+     "colorMode": "palette-classic",
+     "fixedColor": "",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "",
+     "fillMode": "",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 8
+    },
+    {
+     "id": "panel-73",
+     "title": "k3s · Network Receive",
+     "desc": "Pod network receive rate per node.",
+     "kind": "timeseries",
+     "queries": [
+      {
+       "expr": "sum by (node) (rate(container_network_receive_bytes_total{pod!=\"\",node=~\"$node\",node!=\"\"}[$__rate_interval]))",
+       "legend": "{{node}}"
+      }
+     ],
+     "unit": "Bps",
+     "min": 0,
+     "max": null,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#3ddcff"
+      }
+     ],
+     "colorMode": "palette-classic",
+     "fixedColor": "",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "",
+     "fillMode": "",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 8
+    },
+    {
+     "id": "panel-74",
+     "title": "k3s · Network Transmit",
+     "desc": "Pod network transmit rate per node.",
+     "kind": "timeseries",
+     "queries": [
+      {
+       "expr": "sum by (node) (rate(container_network_transmit_bytes_total{pod!=\"\",node=~\"$node\",node!=\"\"}[$__rate_interval]))",
+       "legend": "{{node}}"
+      }
+     ],
+     "unit": "Bps",
+     "min": 0,
+     "max": null,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#3ddcff"
+      }
+     ],
+     "colorMode": "palette-classic",
+     "fixedColor": "",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "",
+     "fillMode": "",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 8
+    },
+    {
+     "id": "panel-75",
+     "title": "MPC i7 · Network RX / TX",
+     "desc": "Host network throughput.",
+     "kind": "timeseries",
+     "queries": [
+      {
+       "expr": "sum(rate(host_network_receive_bytes_total{job=\"mpc-i7-vector\",node=\"i7g10\"}[5m]))",
+       "legend": "RX"
+      },
+      {
+       "expr": "sum(rate(host_network_transmit_bytes_total{job=\"mpc-i7-vector\",node=\"i7g10\"}[5m]))",
+       "legend": "TX"
+      }
+     ],
+     "unit": "Bps",
+     "min": 0,
+     "max": null,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#3ddcff"
+      }
+     ],
+     "colorMode": "palette-classic",
+     "fixedColor": "",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "",
+     "fillMode": "",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 8
+    }
+   ]
+  },
+  {
+   "id": "s6",
+   "title": "06 · KUBERNETES WORKLOADS",
+   "panels": [
+    {
+     "id": "panel-80",
+     "title": "Jobs Active",
+     "desc": "Active Kubernetes jobs.",
      "kind": "stat",
      "queries": [
       {
-       "expr": "mallard_android_battery_state{node=\"mallard-android-01\"}",
-       "legend": "{{status}} / {{plugged}} / {{health}}"
+       "expr": "sum(kube_job_status_active{namespace=~\"$namespace\"}) or vector(0)",
+       "legend": "active"
       }
      ],
      "unit": "none",
@@ -1878,24 +2020,875 @@
      "thresholds": [
       {
        "value": 0,
-       "color": "#1EA8FF"
+       "color": "#4d7cff"
+      }
+     ],
+     "colorMode": "fixed",
+     "fixedColor": "#4d7cff",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "auto",
+     "fillMode": "value",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 8
+    },
+    {
+     "id": "panel-81",
+     "title": "Jobs Failed",
+     "desc": "Failed jobs.",
+     "kind": "stat",
+     "queries": [
+      {
+       "expr": "sum(kube_job_status_failed{namespace=~\"$namespace\"}) or vector(0)",
+       "legend": "failed"
+      }
+     ],
+     "unit": "none",
+     "min": null,
+     "max": null,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#3ddcff"
       },
       {
-       "value": 80,
-       "color": "#E61E8C"
+       "value": 1,
+       "color": "#ff2e63"
+      }
+     ],
+     "colorMode": "thresholds",
+     "fixedColor": "",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "auto",
+     "fillMode": "value",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 8
+    },
+    {
+     "id": "panel-82",
+     "title": "Jobs Succeeded",
+     "desc": "Succeeded jobs.",
+     "kind": "stat",
+     "queries": [
+      {
+       "expr": "sum(kube_job_status_succeeded{namespace=~\"$namespace\"}) or vector(0)",
+       "legend": "succeeded"
+      }
+     ],
+     "unit": "none",
+     "min": null,
+     "max": null,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#f018c0"
+      }
+     ],
+     "colorMode": "fixed",
+     "fixedColor": "#f018c0",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "auto",
+     "fillMode": "value",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 8
+    },
+    {
+     "id": "panel-83",
+     "title": "Active Node Pressure",
+     "desc": "Memory / disk / PID pressure conditions currently true.",
+     "kind": "table",
+     "queries": [
+      {
+       "expr": "kube_node_status_condition{condition=~\"MemoryPressure|DiskPressure|PIDPressure\",status=\"true\",node!=\"\"} == 1",
+       "legend": ""
+      }
+     ],
+     "unit": "short",
+     "min": null,
+     "max": null,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#3ddcff"
+      }
+     ],
+     "colorMode": "fixed",
+     "fixedColor": "#9d4dff",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "",
+     "fillMode": "",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [
+      "node",
+      "condition"
+     ],
+     "renames": {
+      "condition": "Condition",
+      "node": "Node"
+     },
+     "excludes": [
+      "Time",
+      "Value",
+      "__name__",
+      "cluster",
+      "instance",
+      "job",
+      "status"
+     ],
+     "empty": "NO PRESSURE",
+     "span": 12
+    },
+    {
+     "id": "panel-84",
+     "title": "Deployments Not Fully Available",
+     "desc": "Deployments with fewer available replicas than desired.",
+     "kind": "table",
+     "queries": [
+      {
+       "expr": "kube_deployment_spec_replicas{namespace=~\"$namespace\",namespace!=\"\"} - kube_deployment_status_replicas_available{namespace=~\"$namespace\",namespace!=\"\"} > 0",
+       "legend": ""
+      }
+     ],
+     "unit": "short",
+     "min": null,
+     "max": null,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#3ddcff"
+      }
+     ],
+     "colorMode": "fixed",
+     "fixedColor": "#9d4dff",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "",
+     "fillMode": "",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [
+      "namespace",
+      "deployment",
+      "Value"
+     ],
+     "renames": {
+      "Value": "Missing",
+      "deployment": "Deployment",
+      "namespace": "Namespace"
+     },
+     "excludes": [
+      "Time",
+      "__name__",
+      "cluster",
+      "instance",
+      "job"
+     ],
+     "empty": "ALL DEPLOYMENTS AVAILABLE",
+     "span": 12
+    },
+    {
+     "id": "panel-85",
+     "title": "Pods by Phase",
+     "desc": "Stacked pod count by phase.",
+     "kind": "timeseries",
+     "queries": [
+      {
+       "expr": "sum by (phase) (kube_pod_status_phase{namespace=~\"$namespace\",namespace!=\"\"})",
+       "legend": "{{phase}}"
+      }
+     ],
+     "unit": "short",
+     "min": 0,
+     "max": null,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#3ddcff"
       }
      ],
      "colorMode": "palette-classic",
      "fixedColor": "",
      "mappings": [],
      "overrides": {},
-     "textMode": "name",
+     "textMode": "",
+     "fillMode": "",
+     "noValue": "",
+     "stacking": "normal",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 8
+    },
+    {
+     "id": "panel-86",
+     "title": "Top 10 Pods · CPU",
+     "desc": "Busiest pods by CPU.",
+     "kind": "bargauge",
+     "queries": [
+      {
+       "expr": "topk(10, sum by (namespace, pod) (rate(container_cpu_usage_seconds_total{container!=\"\",pod!=\"\",namespace=~\"$namespace\",namespace!=\"\"}[$__rate_interval])))",
+       "legend": "{{pod}}"
+      }
+     ],
+     "unit": "cores",
+     "min": 0,
+     "max": null,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#f018c0"
+      }
+     ],
+     "colorMode": "fixed",
+     "fixedColor": "#f018c0",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "",
+     "fillMode": "",
      "noValue": "",
      "stacking": "none",
      "columns": [],
      "renames": {},
      "excludes": [],
-     "empty": "NO DATA"
+     "empty": "NO DATA",
+     "span": 8
+    },
+    {
+     "id": "panel-87",
+     "title": "Top 10 Pods · Memory",
+     "desc": "Heaviest pods by working-set memory.",
+     "kind": "bargauge",
+     "queries": [
+      {
+       "expr": "topk(10, sum by (namespace, pod) (container_memory_working_set_bytes{container!=\"\",pod!=\"\",namespace=~\"$namespace\",namespace!=\"\"}))",
+       "legend": "{{pod}}"
+      }
+     ],
+     "unit": "bytes",
+     "min": 0,
+     "max": null,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#4d7cff"
+      }
+     ],
+     "colorMode": "fixed",
+     "fixedColor": "#4d7cff",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "",
+     "fillMode": "",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 8
+    },
+    {
+     "id": "panel-88",
+     "title": "Container Memory · Used vs Limit",
+     "desc": "12 containers closest to their memory limit.",
+     "kind": "bargauge",
+     "queries": [
+      {
+       "expr": "topk(12, max by (namespace, pod, container) (container_memory_working_set_bytes{container!=\"\",pod!=\"\",namespace=~\"$namespace\",namespace!=\"\"}) / max by (namespace, pod, container) (kube_pod_container_resource_limits{resource=\"memory\",pod!=\"\",namespace=~\"$namespace\",namespace!=\"\"}))",
+       "legend": "{{pod}} / {{container}}"
+      }
+     ],
+     "unit": "percentunit",
+     "min": 0,
+     "max": 1,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#5b3df5"
+      },
+      {
+       "value": 0.75,
+       "color": "#f018c0"
+      },
+      {
+       "value": 0.9,
+       "color": "#ff2e63"
+      }
+     ],
+     "colorMode": "thresholds",
+     "fixedColor": "",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "",
+     "fillMode": "",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 12
+    },
+    {
+     "id": "panel-89",
+     "title": "Containers Waiting",
+     "desc": "Containers stuck in a waiting state.",
+     "kind": "table",
+     "queries": [
+      {
+       "expr": "sum by (namespace, pod, reason) (kube_pod_container_status_waiting_reason{pod!=\"\",namespace=~\"$namespace\",namespace!=\"\"}) > 0",
+       "legend": ""
+      }
+     ],
+     "unit": "short",
+     "min": null,
+     "max": null,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#3ddcff"
+      }
+     ],
+     "colorMode": "fixed",
+     "fixedColor": "#9d4dff",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "",
+     "fillMode": "",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [
+      "namespace",
+      "pod",
+      "reason"
+     ],
+     "renames": {
+      "namespace": "Namespace",
+      "pod": "Pod",
+      "reason": "Reason"
+     },
+     "excludes": [
+      "Time",
+      "Value",
+      "__name__",
+      "cluster",
+      "instance",
+      "job"
+     ],
+     "empty": "NO WAITING CONTAINERS",
+     "span": 12
+    },
+    {
+     "id": "panel-90",
+     "title": "Last Termination Reasons",
+     "desc": "Why containers last terminated.",
+     "kind": "table",
+     "queries": [
+      {
+       "expr": "sum by (namespace, pod, reason) (kube_pod_container_status_last_terminated_reason{pod!=\"\",namespace=~\"$namespace\",namespace!=\"\"}) > 0",
+       "legend": ""
+      }
+     ],
+     "unit": "short",
+     "min": null,
+     "max": null,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#3ddcff"
+      }
+     ],
+     "colorMode": "fixed",
+     "fixedColor": "#9d4dff",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "",
+     "fillMode": "",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [
+      "namespace",
+      "pod",
+      "reason"
+     ],
+     "renames": {
+      "namespace": "Namespace",
+      "pod": "Pod",
+      "reason": "Reason"
+     },
+     "excludes": [
+      "Time",
+      "Value",
+      "__name__",
+      "cluster",
+      "instance",
+      "job"
+     ],
+     "empty": "NO TERMINATIONS",
+     "span": 12
+    },
+    {
+     "id": "panel-91",
+     "title": "Pod Restarts · Last Hour",
+     "desc": "Pods that restarted in the last hour.",
+     "kind": "table",
+     "queries": [
+      {
+       "expr": "sum by (namespace, pod) (increase(kube_pod_container_status_restarts_total{pod!=\"\",namespace=~\"$namespace\",namespace!=\"\"}[1h])) > 0",
+       "legend": ""
+      }
+     ],
+     "unit": "short",
+     "min": null,
+     "max": null,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#3ddcff"
+      }
+     ],
+     "colorMode": "fixed",
+     "fixedColor": "#9d4dff",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "",
+     "fillMode": "",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [
+      "namespace",
+      "pod",
+      "Value"
+     ],
+     "renames": {
+      "Value": "Restarts (1h)",
+      "namespace": "Namespace",
+      "pod": "Pod"
+     },
+     "excludes": [
+      "Time",
+      "__name__",
+      "cluster",
+      "instance",
+      "job"
+     ],
+     "empty": "NO RESTARTS",
+     "span": 12
+    }
+   ]
+  },
+  {
+   "id": "s7",
+   "title": "07 · MPC i7 G10 · HOST & DOCKER",
+   "panels": [
+    {
+     "id": "panel-100",
+     "title": "CPU",
+     "desc": "Host CPU utilisation.",
+     "kind": "stat",
+     "queries": [
+      {
+       "expr": "100 * (1 - avg(rate(host_cpu_seconds_total{mode=\"idle\",job=\"mpc-i7-vector\",node=\"i7g10\"}[5m])))",
+       "legend": "cpu"
+      }
+     ],
+     "unit": "percent",
+     "min": 0,
+     "max": 100,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#9d4dff"
+      },
+      {
+       "value": 70,
+       "color": "#f018c0"
+      },
+      {
+       "value": 90,
+       "color": "#ff2e63"
+      }
+     ],
+     "colorMode": "thresholds",
+     "fixedColor": "",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "auto",
+     "fillMode": "value",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 4
+    },
+    {
+     "id": "panel-101",
+     "title": "Memory",
+     "desc": "Host memory used.",
+     "kind": "stat",
+     "queries": [
+      {
+       "expr": "100 * (1 - (sum(host_memory_available_bytes{job=\"mpc-i7-vector\",node=\"i7g10\"}) / sum(host_memory_total_bytes{job=\"mpc-i7-vector\",node=\"i7g10\"})))",
+       "legend": "mem"
+      }
+     ],
+     "unit": "percent",
+     "min": 0,
+     "max": 100,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#9d4dff"
+      },
+      {
+       "value": 75,
+       "color": "#f018c0"
+      },
+      {
+       "value": 90,
+       "color": "#ff2e63"
+      }
+     ],
+     "colorMode": "thresholds",
+     "fixedColor": "",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "auto",
+     "fillMode": "value",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 4
+    },
+    {
+     "id": "panel-102",
+     "title": "Filesystem (max)",
+     "desc": "Fullest filesystem.",
+     "kind": "stat",
+     "queries": [
+      {
+       "expr": "max(host_filesystem_used_ratio{job=\"mpc-i7-vector\",node=\"i7g10\"}) * 100",
+       "legend": "fs"
+      }
+     ],
+     "unit": "percent",
+     "min": 0,
+     "max": 100,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#9d4dff"
+      },
+      {
+       "value": 80,
+       "color": "#ffb454"
+      },
+      {
+       "value": 92,
+       "color": "#ff2e63"
+      }
+     ],
+     "colorMode": "thresholds",
+     "fixedColor": "",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "auto",
+     "fillMode": "value",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 4
+    },
+    {
+     "id": "panel-103",
+     "title": "Uptime",
+     "desc": "Host uptime.",
+     "kind": "stat",
+     "queries": [
+      {
+       "expr": "max(host_uptime{job=\"mpc-i7-vector\",node=\"i7g10\"})",
+       "legend": "uptime"
+      }
+     ],
+     "unit": "s",
+     "min": null,
+     "max": null,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#4d7cff"
+      }
+     ],
+     "colorMode": "fixed",
+     "fixedColor": "#4d7cff",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "auto",
+     "fillMode": "value",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 4
+    },
+    {
+     "id": "panel-104",
+     "title": "Containers · CPU",
+     "desc": "Total Docker container CPU.",
+     "kind": "stat",
+     "queries": [
+      {
+       "expr": "sum(rate(container_cpu_usage_seconds_total{job=\"mpc-i7-docker\",node=\"i7g10\"}[5m]))",
+       "legend": "cpu"
+      }
+     ],
+     "unit": "cores",
+     "min": null,
+     "max": null,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#ff6bd6"
+      }
+     ],
+     "colorMode": "fixed",
+     "fixedColor": "#ff6bd6",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "auto",
+     "fillMode": "value",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 4
+    },
+    {
+     "id": "panel-105",
+     "title": "Containers · Memory",
+     "desc": "Total Docker working-set memory.",
+     "kind": "stat",
+     "queries": [
+      {
+       "expr": "sum(container_memory_working_set_bytes{job=\"mpc-i7-docker\",node=\"i7g10\"})",
+       "legend": "mem"
+      }
+     ],
+     "unit": "bytes",
+     "min": null,
+     "max": null,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#c27bff"
+      }
+     ],
+     "colorMode": "fixed",
+     "fixedColor": "#c27bff",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "auto",
+     "fillMode": "value",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 4
+    },
+    {
+     "id": "panel-106",
+     "title": "Disk Read / Write",
+     "desc": "Host disk throughput.",
+     "kind": "timeseries",
+     "queries": [
+      {
+       "expr": "sum(rate(host_disk_read_bytes_total{job=\"mpc-i7-vector\",node=\"i7g10\"}[5m]))",
+       "legend": "Read"
+      },
+      {
+       "expr": "sum(rate(host_disk_written_bytes_total{job=\"mpc-i7-vector\",node=\"i7g10\"}[5m]))",
+       "legend": "Write"
+      }
+     ],
+     "unit": "Bps",
+     "min": 0,
+     "max": null,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#3ddcff"
+      }
+     ],
+     "colorMode": "palette-classic",
+     "fixedColor": "",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "",
+     "fillMode": "",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 8
+    },
+    {
+     "id": "panel-107",
+     "title": "Filesystem Usage",
+     "desc": "Used ratio per mounted device.",
+     "kind": "timeseries",
+     "queries": [
+      {
+       "expr": "host_filesystem_used_ratio{job=\"mpc-i7-vector\",node=\"i7g10\"} * 100",
+       "legend": "{{device}}"
+      }
+     ],
+     "unit": "percent",
+     "min": 0,
+     "max": 100,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#3ddcff"
+      }
+     ],
+     "colorMode": "shades",
+     "fixedColor": "#9d4dff",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "",
+     "fillMode": "",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 8
+    },
+    {
+     "id": "panel-108",
+     "title": "Network Errors",
+     "desc": "RX + TX errors per second.",
+     "kind": "timeseries",
+     "queries": [
+      {
+       "expr": "sum(rate(host_network_receive_errs_total{job=\"mpc-i7-vector\",node=\"i7g10\"}[5m]) + rate(host_network_transmit_errs_total{job=\"mpc-i7-vector\",node=\"i7g10\"}[5m]))",
+       "legend": "errors"
+      }
+     ],
+     "unit": "ops",
+     "min": 0,
+     "max": null,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#3ddcff"
+      }
+     ],
+     "colorMode": "fixed",
+     "fixedColor": "#ff2e63",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "",
+     "fillMode": "",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 8
+    },
+    {
+     "id": "panel-109",
+     "title": "Container Memory (Top 15)",
+     "desc": "Working set of the 15 largest Docker containers.",
+     "kind": "timeseries",
+     "queries": [
+      {
+       "expr": "topk(15, container_memory_working_set_bytes{job=\"mpc-i7-docker\",node=\"i7g10\"})",
+       "legend": "{{name}}"
+      }
+     ],
+     "unit": "bytes",
+     "min": 0,
+     "max": null,
+     "softMax": null,
+     "thresholds": [
+      {
+       "value": 0,
+       "color": "#3ddcff"
+      }
+     ],
+     "colorMode": "shades",
+     "fixedColor": "#f018c0",
+     "mappings": [],
+     "overrides": {},
+     "textMode": "",
+     "fillMode": "",
+     "noValue": "",
+     "stacking": "none",
+     "columns": [],
+     "renames": {},
+     "excludes": [],
+     "empty": "NO DATA",
+     "span": 24
     }
    ]
   }

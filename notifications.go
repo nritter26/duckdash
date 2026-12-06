@@ -76,7 +76,9 @@ func NormalizeNotification(n Notification, now time.Time) Notification {
 	}
 	n.Message = strings.TrimSpace(n.Message)
 	n.Category = strings.ToLower(strings.TrimSpace(n.Category))
-	if n.Category == "" {
+	switch NotificationCategory(n.Category) {
+	case CategorySystem, CategoryMonitoring, CategoryMallard, CategoryCustom:
+	default:
 		n.Category = string(CategoryCustom)
 	}
 	if n.Priority == 0 {
