@@ -61,6 +61,16 @@ go build -o duck-dash .
 
 Open <http://localhost:8080>. Override `-prometheus` and `-ntfy` if your services are not at the defaults. On iPhone, tap **ENABLE AUDIO** once before relying on speech; Safari requires a user gesture.
 
+## Docker / Portainer
+
+The repo ships a multi-stage `Dockerfile` and `docker-compose.yml`. The image builds Duck Dash and bundles Piper 1.2.0 with the `en_US-lessac-medium` voice, so speech works without host installs. `.env` is copied into the image at `/app/.env`; compose also loads it with `env_file` and overrides `AUDIO_DIR`, `PIPER_BIN`, and `PIPER_VOICE` for the container layout.
+
+Deploy it as a Portainer stack from this Git repository with compose path `docker-compose.yml`. The dashboard listens on `:7877` inside the container and is published on `${DUCK_PORT:-7877}`; generated WAVs live in the `duckdash-audio` volume.
+
+```bash
+docker compose up -d --build
+```
+
 ## Configuration
 
 Flags override environment variables. Environment fallbacks are only used when non-empty. Duration values use Go syntax, e.g. `5s`, `6h`, `5m`.

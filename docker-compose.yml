@@ -1,0 +1,27 @@
+services:
+  duck-dash:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: duck-dash:latest
+    restart: unless-stopped
+    ports:
+      - "${DUCK_PORT:-7877}:7877"
+    env_file:
+      - .env
+    environment:
+      DUCK_LISTEN: ":7877"
+      AUDIO_DIR: "/var/lib/duckdash/audio"
+      PIPER_BIN: "/app/tools/piper/piper"
+      PIPER_VOICE: "/app/tools/piper/voices/en_US-lessac-medium.onnx"
+    volumes:
+      - duckdash-audio:/var/lib/duckdash/audio
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:7877/api/notifications"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  duckdash-audio:

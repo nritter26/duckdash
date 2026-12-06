@@ -1,0 +1,8 @@
+.git
+.gitignore
+duckdash
+*.test
+*.out
+tools/
+docs/
+README.md
