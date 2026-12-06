@@ -175,7 +175,7 @@ func main() {
 	}
 
 	go func() {
-		log.Printf("mallard neon dashboard on %s (prometheus %s, refresh %s, ntfy topics %d)", *listen, *promURL, *interval, topics)
+		log.Printf("mallard cyberpunk dashboard on %s (prometheus %s, refresh %s, ntfy topics %d)", *listen, *promURL, *interval, topics)
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			log.Fatal(err)
 		}
@@ -236,6 +236,11 @@ func (app *App) handleFragment(w http.ResponseWriter, r *http.Request) {
 }
 
 func (app *App) handleNotifications(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		w.Header().Set("Allow", "GET, HEAD")
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
 	_ = json.NewEncoder(w).Encode(app.notifications.List(100))
@@ -341,7 +346,7 @@ func (app *App) handleHealth(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprintf(w, `{"ok":false,"error":%q}`, err.Error())
 		return
 	}
-	fmt.Fprintf(w, `{"ok":true,"series":%d,"alerts":%d}`, len(samples), len(app.notifications.List(100)))
+	fmt.Fprintf(w, `{"ok":true,"series":%d,"notifications":%d}`, len(samples), len(app.notifications.List(100)))
 }
 
 type gzipWriter struct {

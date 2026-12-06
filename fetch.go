@@ -7,18 +7,21 @@ import (
 	"net/http"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
 )
 
 var palette = []string{
-	"#E61E8C",
-	"#1EA8FF",
-	"#7B1FA2",
-	"#FF4BB4",
-	"#2C2B7C",
-	"#FF1E56",
+	"#3DDCFF",
+	"#9D4DFF",
+	"#F018C0",
+	"#4D7CFF",
+	"#FF6BD6",
+	"#C27BFF",
+	"#FFB454",
+	"#FF2E63",
 }
 
 type Filters struct {
@@ -58,6 +61,7 @@ type DashboardData struct {
 	NamespaceOptions []string
 	Notifications    []Notification
 	RefreshSeconds   int
+	WindowLabel      string
 	Err              string
 }
 
@@ -148,8 +152,24 @@ func (s *Service) Dashboard(ctx context.Context, f Filters, force bool) (*Dashbo
 	return data, nil
 }
 
+func windowLabel(d time.Duration) string {
+	if d <= 0 {
+		return ""
+	}
+	if d < time.Hour {
+		return strings.ToUpper(strconv.Itoa(int(d.Minutes()))) + "M"
+	}
+	hours := d / time.Hour
+	rest := d % time.Hour
+	label := strings.ToUpper(strconv.Itoa(int(hours))) + "H"
+	if rest > 0 {
+		label += strings.ToUpper(strconv.Itoa(int(rest.Minutes()))) + "M"
+	}
+	return label
+}
+
 func (s *Service) build(ctx context.Context, f Filters, now time.Time) *DashboardData {
-	data := &DashboardData{Updated: now, Filters: f}
+	data := &DashboardData{Updated: now, Filters: f, WindowLabel: windowLabel(s.Window)}
 	data.NodeOptions, data.NamespaceOptions = s.options(ctx)
 
 	sections := make([]SectionData, len(s.Spec.Sections))
@@ -194,7 +214,9 @@ func (s *Service) build(ctx context.Context, f Filters, now time.Time) *Dashboar
 
 func (s *Service) fetchPanel(ctx context.Context, p Panel, f Filters, now time.Time) PanelData {
 	pd := PanelData{Panel: p}
-	for _, q := range p.Queries {
+	groups := make([][]Series, len(p.Queries))
+	colorIndex := 0
+	for qi, q := range p.Queries {
 		expr := substituteQuery(q.Expr, f)
 		qctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 		if p.Kind == "timeseries" {
@@ -207,8 +229,9 @@ func (s *Service) fetchPanel(ctx context.Context, p Panel, f Filters, now time.T
 			for _, row := range rows {
 				name := displayName(p, legendName(q.Legend, row.Labels), row.Labels)
 				value := lastPointValue(row.Points)
-				color := seriesColor(p, name, row.Labels, len(pd.Series), value)
-				pd.Series = append(pd.Series, Series{
+				color := seriesColor(p, name, row.Labels, colorIndex, value)
+				colorIndex++
+				groups[qi] = append(groups[qi], Series{
 					Name:   name,
 					Labels: row.Labels,
 					Value:  value,
@@ -225,8 +248,9 @@ func (s *Service) fetchPanel(ctx context.Context, p Panel, f Filters, now time.T
 			}
 			for _, sample := range samples {
 				name := displayName(p, legendName(q.Legend, sample.Labels), sample.Labels)
-				color := seriesColor(p, name, sample.Labels, len(pd.Series), sample.Value)
-				pd.Series = append(pd.Series, Series{
+				color := seriesColor(p, name, sample.Labels, colorIndex, sample.Value)
+				colorIndex++
+				groups[qi] = append(groups[qi], Series{
 					Name:   name,
 					Labels: sample.Labels,
 					Value:  sample.Value,
@@ -235,8 +259,91 @@ func (s *Service) fetchPanel(ctx context.Context, p Panel, f Filters, now time.T
 			}
 		}
 	}
+	if p.Merge != nil {
+		pd.Series = mergePanelSeries(p.Merge, groups)
+	} else {
+		for _, group := range groups {
+			pd.Series = append(pd.Series, group...)
+		}
+	}
 	sortSeries(pd)
 	return pd
+}
+
+func mergePanelSeries(spec *MergeSpec, groups [][]Series) []Series {
+	if spec == nil || len(spec.On) == 0 || len(spec.Columns) == 0 {
+		return nil
+	}
+	count := len(spec.Columns)
+	if len(groups) < count {
+		count = len(groups)
+	}
+	type mergedRow struct {
+		keys   map[string]string
+		values []string
+	}
+	rows := make(map[string]*mergedRow)
+	order := make([]string, 0)
+	for gi := 0; gi < count; gi++ {
+		for _, series := range groups[gi] {
+			keys := make(map[string]string, len(spec.On))
+			parts := make([]string, 0, len(spec.On))
+			ok := true
+			for _, key := range spec.On {
+				value := series.Labels[key]
+				if value == "" {
+					ok = false
+					break
+				}
+				keys[key] = value
+				parts = append(parts, key+"="+value)
+			}
+			if !ok {
+				continue
+			}
+			id := strings.Join(parts, "\x00")
+			row := rows[id]
+			if row == nil {
+				row = &mergedRow{keys: keys, values: make([]string, count)}
+				rows[id] = row
+				order = append(order, id)
+			}
+			row.values[gi] = mergeValue(spec.Columns[gi], series.Value)
+		}
+	}
+	sort.SliceStable(order, func(i, j int) bool {
+		left, right := rows[order[i]].keys, rows[order[j]].keys
+		for _, key := range spec.On {
+			if left[key] != right[key] {
+				return left[key] < right[key]
+			}
+		}
+		return order[i] < order[j]
+	})
+	merged := make([]Series, 0, len(order))
+	for _, id := range order {
+		row := rows[id]
+		labels := make(map[string]string, len(row.keys)+count)
+		for key, value := range row.keys {
+			labels[key] = value
+		}
+		for i := 0; i < count; i++ {
+			labels[spec.Columns[i].Name] = row.values[i]
+		}
+		merged = append(merged, Series{
+			Name:   row.keys[spec.On[0]],
+			Labels: labels,
+			Color:  palette[len(merged)%len(palette)],
+		})
+	}
+	return merged
+}
+
+func mergeValue(column MergeColumn, value float64) string {
+	if mapping, ok := mappingFor(column.Mappings, value); ok {
+		return mapping.Text
+	}
+	return formatValue(column.Unit, value)
 }
 
 func (s *Service) options(ctx context.Context) ([]string, []string) {

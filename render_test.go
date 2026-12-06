@@ -30,18 +30,28 @@ func sampleDashboard(t *testing.T) *DashboardData {
 			pd := PanelData{Panel: p}
 			switch p.ID {
 			case "panel-2":
-				pd.Series = []Series{{Name: "mallardhub", Value: 1, Color: "#2E82AA"}}
+				pd.Series = []Series{{Name: "mallardhub", Value: 1, Color: "#3DDCFF"}}
 			case "panel-3":
-				pd.Series = []Series{{Value: 7, Color: "#2E82AA"}}
+				pd.Series = []Series{{Value: 7, Color: "#3DDCFF"}}
 			case "panel-13":
+				pd.Series = []Series{{Name: "mallardhub", Value: 42, Color: "#9D4DFF"}}
+			case "panel-27":
 				pd.Series = []Series{{
-					Name: "mallardhub", Color: "#E60373",
+					Name: "mallardhub", Color: "#3DDCFF",
 					Points: []Point{{T: 1, V: 0.1}, {T: 2, V: 0.2}, {T: 3, V: 0.15}},
 				}}
 			case "panel-22":
 				// intentionally empty
-			case "panel-24":
-				pd.Series = []Series{{Name: "x", Labels: map[string]string{"namespace": "default", "pod": "<script>alert(1)</script>"}, Value: 2, Color: "#E60373"}}
+			case "panel-12":
+				pd.Series = []Series{{Name: "mallardhub", Labels: map[string]string{
+					"worker": "<script>alert(1)</script>",
+					"type":   "k3s node",
+					"Status": "ONLINE",
+					"CPU":    "12%",
+					"Memory": "45%",
+					"Pods":   "7",
+					"GPUs":   "0",
+				}, Color: "#3DDCFF"}}
 			}
 			sd.Panels = append(sd.Panels, pd)
 		}
@@ -61,13 +71,16 @@ func TestRenderFragment(t *testing.T) {
 	}
 	checks := []string{
 		`data-sec="s1"`,
-		`01 · CLUSTER OVERVIEW`,
+		`01 · FLEET · ALL WORKERS`,
 		`id="panel-2"`,
-		`READY`,
+		`Workers Offline`,
 		`id="panel-13"`,
+		`id="panel-27"`,
 		`<svg`,
-		`ALL CLEAR`,
+		`NO DATA`,
 		`UPDATED 12:34:56`,
+		`style="--span:16"`,
+		`ONLINE`,
 	}
 	for _, c := range checks {
 		if !strings.Contains(out, c) {
@@ -125,7 +138,7 @@ func TestNeonPalette(t *testing.T) {
 		t.Fatal(err)
 	}
 	up := strings.ToUpper(string(css))
-	for _, color := range []string{"#0B0320", "#140B36", "#260D45", "#2C2B7C", "#581388", "#7B1FA2", "#E61E8C", "#FF1E56", "#FF4BB4", "#1EA8FF"} {
+	for _, color := range []string{"#0D0B1A", "#3DDCFF", "#9D4DFF", "#5B3DF5", "#F018C0", "#FF6BD6", "#4D7CFF", "#C27BFF", "#FFB454", "#FF2E63"} {
 		if !strings.Contains(up, color) {
 			t.Errorf("app.css missing palette color %s", color)
 		}

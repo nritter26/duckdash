@@ -1,6 +1,7 @@
 package main
 
 import (
+	"strings"
 	"testing"
 	"time"
 )
@@ -72,6 +73,20 @@ func TestNormalizeNotificationDefaults(t *testing.T) {
 	}
 	if !n.Timestamp.Equal(now) {
 		t.Fatalf("timestamp = %v", n.Timestamp)
+	}
+}
+
+func TestNormalizeNotificationEnforcesCategories(t *testing.T) {
+	now := time.Now()
+	for _, c := range []NotificationCategory{CategorySystem, CategoryMonitoring, CategoryMallard, CategoryCustom} {
+		n := NormalizeNotification(Notification{Title: "x", Category: strings.ToUpper(string(c))}, now)
+		if n.Category != string(c) {
+			t.Fatalf("category %q normalized to %q, want %q", c, n.Category, c)
+		}
+	}
+	n := NormalizeNotification(Notification{Title: "x", Category: "security"}, now)
+	if n.Category != string(CategoryCustom) {
+		t.Fatalf("unknown category = %q, want custom", n.Category)
 	}
 }
 

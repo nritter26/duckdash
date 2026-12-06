@@ -80,7 +80,45 @@ func TestLoadSpec(t *testing.T) {
 			}
 		}
 	}
-	if count != 45 {
-		t.Errorf("panels = %d, want 45", count)
+	if count != 70 {
+		t.Errorf("panels = %d, want 70", count)
+	}
+	for _, sec := range spec.Sections {
+		for _, p := range sec.Panels {
+			if p.ID != "panel-12" {
+				continue
+			}
+			if p.Span != 16 {
+				t.Errorf("panel-12 span = %d, want 16", p.Span)
+			}
+			if p.Merge == nil {
+				t.Fatal("panel-12 merge missing")
+			}
+			if len(p.Merge.On) != 2 || len(p.Merge.Columns) != 5 {
+				t.Errorf("panel-12 merge = %+v", p.Merge)
+			}
+		}
+	}
+}
+
+func TestMergePanelSeries(t *testing.T) {
+	spec := &MergeSpec{
+		On: []string{"worker", "type"},
+		Columns: []MergeColumn{
+			{Name: "Status", Unit: "none", Mappings: []Mapping{{Value: "1", Text: "ONLINE", Color: "#3ddcff"}}},
+			{Name: "CPU", Unit: "percent"},
+		},
+	}
+	labels := map[string]string{"worker": "mallardhub", "type": "k3s node"}
+	groups := [][]Series{
+		{{Name: "mallardhub", Labels: labels, Value: 1}},
+		{{Name: "mallardhub", Labels: labels, Value: 55}},
+	}
+	got := mergePanelSeries(spec, groups)
+	if len(got) != 1 {
+		t.Fatalf("merged rows = %d, want 1", len(got))
+	}
+	if got[0].Labels["Status"] != "ONLINE" || got[0].Labels["CPU"] != "55%" {
+		t.Errorf("merged labels = %v", got[0].Labels)
 	}
 }

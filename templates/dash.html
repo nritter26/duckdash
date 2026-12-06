@@ -2,7 +2,7 @@
 <div class="meta-line">
   <span class="live-meta">UPDATED {{.Updated.Format "15:04:05"}}</span>
   <span class="sep">//</span>
-  <span>LAST 6H</span>
+  <span>LAST {{.WindowLabel}}</span>
   {{if .Err}}<span class="dash-err">{{.Err}}</span>{{end}}
 </div>
 {{range .Sections}}
@@ -19,7 +19,7 @@
 {{end}}
 
 {{define "panel"}}
-<section class="panel kind-{{.Panel.Kind}}" id="{{.Panel.ID}}"{{if .Panel.Desc}} title="{{.Panel.Desc}}"{{end}}>
+<section class="panel kind-{{.Panel.Kind}}" id="{{.Panel.ID}}"{{if .Panel.Span}} style="--span:{{.Panel.Span}}"{{end}}{{if .Panel.Desc}} title="{{.Panel.Desc}}"{{end}}>
   <div class="p-head">
     <h2>{{.Panel.Title}}</h2>
     <span class="p-tag">{{panelTag .Panel.Kind}}</span>
@@ -38,8 +38,8 @@
 {{if .Series}}
 <div class="stat-grid{{if eq (len .Series) 1}} stat-single{{end}}">
   {{range .Series}}
-  <div class="stat{{if eq $.Panel.TextMode "name"}} stat-text{{end}}" style="border-left-color:{{.Color}}">
-    <div class="stat-value" style="color:{{.Color}}">{{$.DisplayValue .}}</div>
+  <div class="stat{{if eq $.Panel.TextMode "name"}} stat-text{{end}}{{if eq $.Panel.FillMode "background"}} stat-bg{{end}}" style="--accent:{{.Color}}">
+    <div class="stat-value">{{$.DisplayValue .}}</div>
     {{if .Name}}<div class="stat-name">{{.Name}}</div>{{end}}
   </div>
   {{end}}
