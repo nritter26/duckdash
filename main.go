@@ -37,6 +37,8 @@ type App struct {
 }
 
 func main() {
+	loadDotEnv(".env")
+
 	listen := flag.String("listen", envOr("DUCK_LISTEN", ":8080"), "listen address")
 	promURL := flag.String("prometheus", envOr("PROMETHEUS_URL", "http://192.168.1.121:9090"), "Prometheus base URL")
 	interval := flag.Duration("interval", 5*time.Second, "dashboard refresh interval")
@@ -175,7 +177,7 @@ func main() {
 	}
 
 	go func() {
-		log.Printf("mallard neon dashboard on %s (prometheus %s, refresh %s, ntfy topics %d)", *listen, *promURL, *interval, topics)
+		log.Printf("mallard cyberpunk dashboard on %s (prometheus %s, refresh %s, ntfy topics %d)", *listen, *promURL, *interval, topics)
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			log.Fatal(err)
 		}
@@ -236,6 +238,11 @@ func (app *App) handleFragment(w http.ResponseWriter, r *http.Request) {
 }
 
 func (app *App) handleNotifications(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		w.Header().Set("Allow", "GET, HEAD")
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
 	_ = json.NewEncoder(w).Encode(app.notifications.List(100))
@@ -341,7 +348,7 @@ func (app *App) handleHealth(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprintf(w, `{"ok":false,"error":%q}`, err.Error())
 		return
 	}
-	fmt.Fprintf(w, `{"ok":true,"series":%d,"alerts":%d}`, len(samples), len(app.notifications.List(100)))
+	fmt.Fprintf(w, `{"ok":true,"series":%d,"notifications":%d}`, len(samples), len(app.notifications.List(100)))
 }
 
 type gzipWriter struct {

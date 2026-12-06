@@ -9,6 +9,10 @@ duck-dash
 *.test
 *.out
 
+# Local configuration (secrets); .env.example documents every key
+.env
+!.env.example
+
 # OS/editor noise
 .DS_Store
 *.swp

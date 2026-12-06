@@ -1,6 +1,6 @@
 # Duck Dash
 
-Duck Dash is a Go + HTMX dashboard for the Mallard cluster. It renders a 45-panel Prometheus overview over WebSocket, subscribes to ntfy alerts, keeps a short notification history, exposes an SSE notification feed and custom notification API, and can turn critical alerts into Piper-generated WAV speech for an iPhone/Safari browser.
+Duck Dash is a Go + HTMX dashboard for the Mallard cluster. It renders a 70-panel Prometheus overview over WebSocket, subscribes to ntfy alerts, keeps a short notification history, exposes an SSE notification feed and custom notification API, and can turn critical alerts into Piper-generated WAV speech for an iPhone/Safari browser.
 
 ## Pipeline
 
@@ -24,10 +24,10 @@ Go notification manager
 
 ## Features
 
-- **Prometheus dashboard:** 45 panels in 7 sections: cluster overview, node resources, workloads, jobs, GPU capacity/utilization, network traffic, and edge workers. Supports stat, bar gauge, gauge, time-series, and table panels with thresholds, mappings, overrides, stacked charts, units, and SVG charts.
+- **Prometheus dashboard:** 70 panels in 7 sections: fleet, GPU, CPU, Android edge worker, memory and network, Kubernetes workloads, and the MPC i7 host. Supports stat, bar gauge, gauge, time-series, and table panels with thresholds, mappings, overrides, stacked charts, units, SVG charts, and merged fleet tables.
 - **Filters:** node and namespace selectors are applied to PromQL through `$node` and `$namespace`; filter state is kept in the URL.
 - **Live updates:** WebSocket `/ws` pushes a fresh dashboard fragment every `-interval` (default 5s). HTMX/`/fragment` is the fallback and powers manual `SYNC`. `ALL` expands or folds sections.
-- **Neon HUD UI:** responsive, mobile-friendly styling with animated link status and neon accents.
+- **Cyberpunk HUD UI:** responsive, mobile-friendly styling on a `#0D0B1A` base with cyan and purple accents, animated link status, and angled panel details.
 - **ntfy ingestion:** subscribes to comma-separated topic URLs, loads a configurable history window (default 24h), reconnects with exponential backoff, and deduplicates messages.
 - **Notification feed:** SSE `/events` sends a snapshot plus `notification` and `audio` events; `/api/notifications` returns the latest 100.
 - **Custom notifications:** `POST /api/notify` accepts JSON or plain text, with optional bearer-token protection.
@@ -65,6 +65,8 @@ Open <http://localhost:8080>. Override `-prometheus` and `-ntfy` if your service
 
 Flags override environment variables. Environment fallbacks are only used when non-empty. Duration values use Go syntax, e.g. `5s`, `6h`, `5m`.
 
+A local `.env` file is loaded at startup; copy `.env.example` to `.env` and edit it. Variables already exported in the shell take precedence, and flags still win over both.
+
 | Flag | Environment | Default | Description |
 |---|---|---|---|
 | `-listen` | `DUCK_LISTEN` | `:8080` | HTTP listen address |
@@ -91,13 +93,13 @@ Flags override environment variables. Environment fallbacks are only used when n
 | `/api/notifications` | GET | Latest 100 notifications as JSON |
 | `/api/notify` | POST | Create a custom notification; JSON or plain text |
 | `/audio/<name>` | GET | Serve generated WAV files and `chime.wav`; 404 when audio is unavailable |
-| `/healthz` | GET | Query Prometheus `up`; returns JSON and 503 when Prometheus is unreachable |
+| `/healthz` | GET | Query Prometheus `up`; returns JSON (`series`, `notifications`) and 503 when Prometheus is unreachable |
 
 Static assets are served from `/static/`. `/favicon.ico` redirects to `/static/favicon-32.png`.
 
 ## Custom notifications
 
-JSON fields are `title`, `message`, `category`, and `priority` (1–5). Known categories are `system`, `monitoring`, `mallard`, and `custom`; unknown categories are accepted and normalized to lowercase. Title defaults to `Notification`, category to `custom`, and priority to `3`. An optional `id` can be supplied for idempotency. A duplicate ID returns HTTP 200 with `{"duplicate":true}`; a new notification returns HTTP 202 with the stored object.
+JSON fields are `title`, `message`, `category`, and `priority` (1–5). Known categories are `system`, `monitoring`, `mallard`, and `custom`; unknown categories are normalized to `custom`. Title defaults to `Notification`, category to `custom`, and priority to `3`. An optional `id` can be supplied for idempotency. A duplicate ID returns HTTP 200 with `{"duplicate":true}`; a new notification returns HTTP 202 with the stored object.
 
 ```bash
 curl -sS -X POST http://localhost:8080/api/notify \
